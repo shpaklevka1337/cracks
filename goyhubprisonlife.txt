@@ -1,0 +1,3004 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local VirtualInputManager = pcall(function()
+	return game:GetService("VirtualInputManager")
+end) and game:GetService("VirtualInputManager") or nil
+local CoreGui = game:GetService("CoreGui")
+local TeleportService = game:GetService("TeleportService")
+local HttpService = game:GetService("HttpService")
+local TweenService = game:GetService("TweenService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+local localPlayer = Players.LocalPlayer
+local accessKey = "t.me/debug_teams"
+local keyFile = "PLScript_SavedKey.txt"
+local inviteLink = "https://t.me/debug_teams"
+_G.FriendColor = Color3.fromRGB(0, 160, 255)
+_G.EnemyColor = Color3.fromRGB(255, 60, 90)
+_G.UseTeamColor = true
+local _o = false
+local _p = 10
+local _q = 0.5
+local _r = {}
+local _s = {}
+local _t = false
+local _u = nil
+pcall(function()
+	local _v = newcclosure(function() end)
+	for _w, _x in next, getgc(false) do
+		if typeof(_x) == "function" then
+			local _y, _z = pcall(debug.info, _x, "s")
+			if _y and _z and _z:find("CharacterCollision") then
+				pcall(hookfunction, _x, _v)
+			end
+		end
+	end
+end)
+local _A = false
+local _B = 50
+local _C = nil
+local _D = nil
+local _E = nil
+local _F = false
+local _H = false
+local _I = 16
+local _J = 16
+local _K = nil
+local _L = nil
+local _M = nil
+local _N = nil
+local _O = nil
+local _P = false
+local _Q = 0
+local _R = false
+local _S = 110
+local _T = nil
+local carContainer = Workspace:WaitForChild("CarContainer")
+local _V = nil
+local _W = nil
+local remotes = ReplicatedStorage:WaitForChild("Remotes", 5)
+local giverPressed = remotes and remotes:WaitForChild("GiverPressed", 5)
+local shootEvent = nil
+pcall(function()
+	local _ba = ReplicatedStorage:WaitForChild("GunRemotes", 5)
+	if _ba then
+		shootEvent = _ba:WaitForChild("ShootEvent", 5)
+	end
+end)
+local gunTracers = nil
+pcall(function()
+	local _bc = ReplicatedStorage:WaitForChild("SharedModules", 5)
+	local _bd = _bc and _bc:WaitForChild("GunTracers", 5)
+	if _bd then
+		gunTracers = require(_bd)
+	end
+end)
+local weaponLocations = {
+	["M4A1"] = {
+		targetPos = CFrame.new(847, 91, 2229),
+		giverModel = Workspace:FindFirstChild("M4A1Giver") or Workspace:FindFirstChild("TouchGiver"),
+	},
+	["Remington 870"] = { targetPos = CFrame.new(820.298583984375, 77.85000610351562, 2229.396240234375) },
+	["MP5"] = { targetPos = CFrame.new(813.6986694335938, 77.85000610351562, 2229.396240234375) },
+	["AK-47"] = { targetPos = CFrame.new(-931.7928466796875, 71.27831268310547, 2039.2554931640625) },
+	["FAL"] = { targetPos = CFrame.new(-903, 94, 2047) },
+	["M700"] = { targetPos = CFrame.new(836, 91, 2229) },
+}
+pcall(function()
+	for _bf, _bg in ipairs(Workspace:QueryDescendants("#TouchGiver")) do
+		if _bg and _bg:IsA("Model") then
+			local _bh = _bg:GetPivot().Position
+			local _bi = math.floor(_bh.X)
+			local _bj = nil
+			if _bi == 847 then
+				_bj = "M4A1"
+			elseif _bi == 820 then
+				_bj = "Remington 870"
+			elseif _bi == 813 then
+				_bj = "MP5"
+			elseif _bi == -932 then
+				_bj = "AK-47"
+			elseif _bi == -903 then
+				_bj = "FAL"
+			elseif _bi == 835 then
+				_bj = "M700"
+			end
+			if _bj and weaponLocations[_bj] then
+				weaponLocations[_bj].targetPos = CFrame.new(_bh.X, _bh.Y - 10, _bh.Z)
+				weaponLocations[_bj].giverModel = _bg
+			end
+		end
+	end
+end)
+local _bk = {
+	enabled = true,
+	toggle_aimbot_key = Enum.KeyCode.G,
+	esp_enabled = true,
+	selected_aimbot_teams = {
+		["Inmates"] = true,
+		["Guards"] = true,
+		["Criminals"] = true,
+		["Hostile Inmates"] = false,
+		["Trespassing Inmates"] = false,
+	},
+	selected_esp_teams = { ["Inmates"] = true, ["Guards"] = true, ["Criminals"] = true },
+	selected_hit_parts = {
+		["Head"] = true,
+		["Torso"] = true,
+		["Right Arm"] = false,
+		["Left Arm"] = false,
+		["Right Leg"] = false,
+		["Left Leg"] = false,
+	},
+	fov_size = 180,
+	fov_color = Color3.fromRGB(120, 140, 255),
+	ui_color = Color3.fromRGB(120, 140, 255),
+	main_bg_color = Color3.fromRGB(18, 20, 26),
+	hit_chance = 75,
+	show_fov = true,
+	visible_check = true,
+	forcefield_check = true,
+	autoshoot = false,
+	hide_ui_key = Enum.KeyCode.RightAlt,
+	minimize_ui_key = Enum.KeyCode.RightShift,
+	noclip_key = Enum.KeyCode.N,
+	fly_key = Enum.KeyCode.F,
+	speed_key = Enum.KeyCode.X,
+	antitase = true,
+	invisible = false,
+	anti_invisible = false,
+	infinite_stamina = false,
+}
+local _bl = {}
+local _bm = {}
+local _bn = {}
+local _bo = {}
+local _bp = nil
+local _bq = nil
+local function _br(_bs)
+	local _bt = Workspace.CurrentCamera
+	local _bu = _bt and _bt.ViewportSize or Vector2.new(1280, 720)
+	return (_bs.X < _bu.X * 0.45) and (_bs.Y > _bu.Y * 0.4)
+end
+table.insert(
+	_bo,
+	UserInputService.TouchStarted:Connect(function(_bv, _bw)
+		if _bw then
+			return
+		end
+		local _bx = Vector2.new(_bv.Position.X, _bv.Position.Y)
+		if not _br(_bx) then
+			_bp = _bv
+			_bq = _bx
+		end
+	end)
+)
+table.insert(
+	_bo,
+	UserInputService.TouchMoved:Connect(function(_by, _bz)
+		if _by == _bp then
+			_bq = Vector2.new(_by.Position.X, _by.Position.Y)
+		end
+	end)
+)
+table.insert(
+	_bo,
+	UserInputService.TouchEnded:Connect(function(_bA)
+		if _bA == _bp then
+			_bp = nil
+			_bq = nil
+		end
+	end)
+)
+local function _bB()
+	local _bC = Workspace.CurrentCamera
+	local _bD = _bC and _bC.ViewportSize or Vector2.new(1280, 720)
+	local _bE = Vector2.new(_bD.X * 0.5, _bD.Y * 0.5)
+	if UserInputService.TouchEnabled then
+		if _bp and _bq and not _br(_bq) then
+			return _bq
+		end
+		return _bE
+	end
+	return UserInputService:GetMouseLocation()
+end
+local function _bF(_bG, _bH)
+	local _bI = Instance.new("Sound")
+	_bI.SoundId = "rbxassetid://" .. tostring(_bG)
+	_bI.Volume = 0.5
+	_bI.Pitch = _bH or 1
+	_bI.Parent = Workspace
+	_bI:Play()
+	_bI.Ended:Connect(function()
+		_bI:Destroy()
+	end)
+end
+local function _bJ(_bK)
+	return _bK and _bK:FindFirstChild("HumanoidRootPart")
+end
+local function _bL(_bM)
+	local _bN = localPlayer.Character
+	if _bN then
+		local _bO = _bJ(_bN)
+		if _bO then
+			_bO.CFrame = _bM
+		else
+			_bN:PivotTo(_bM)
+		end
+	end
+end
+local _bP = false
+local function _bQ()
+	local _bR = localPlayer:FindFirstChild("Backpack")
+	local _bS = localPlayer.Character
+	if (_bR and _bR:FindFirstChild("Click Teleport")) or (_bS and _bS:FindFirstChild("Click Teleport")) then
+		return
+	end
+	if not _bR then
+		_bR = localPlayer:WaitForChild("Backpack", 5)
+	end
+	if not _bR then
+		return
+	end
+	local _bT = localPlayer:GetMouse()
+	local _bU = Instance.new("Tool")
+	_bU.Name = "Click Teleport"
+	_bU.RequiresHandle = false
+	_bU.Parent = _bR
+	_bU.Activated:Connect(function()
+		local _bV = localPlayer.Character
+		if not _bV then
+			return
+		end
+		local _bW = _bV:FindFirstChild("HumanoidRootPart")
+		if not _bW then
+			return
+		end
+		_bW.CFrame = CFrame.new(_bT.Hit.Position + Vector3.new(0, 3, 0))
+	end)
+end
+table.insert(
+	_bo,
+	localPlayer.CharacterAdded:Connect(function()
+		if _bP then
+			task.wait(0.25)
+			_bQ()
+		end
+	end)
+)
+local function _bX()
+	_A = false
+	if _C then
+		_C:Disconnect()
+		_C = nil
+	end
+	if _D then
+		_D:Destroy()
+		_D = nil
+	end
+	if _E then
+		_E:Destroy()
+		_E = nil
+	end
+	local _bY = localPlayer.Character
+	if _bY then
+		local _bZ = _bY:FindFirstChildOfClass("Humanoid")
+		if _bZ then
+			_bZ.PlatformStand = false
+		end
+	end
+end
+local function _ca()
+	_bX()
+	local _cb = localPlayer.Character
+	if not _cb then
+		return
+	end
+	local _cc = _bJ(_cb)
+	local _cd = _cb:FindFirstChildOfClass("Humanoid")
+	if not _cc or not _cd then
+		return
+	end
+	_A = true
+	_E = Instance.new("BodyGyro")
+	_E.P = 9e4
+	_E.maxTorque = Vector3.new(9e9, 9e9, 9e9)
+	_E.cframe = _cc.CFrame
+	_E.Parent = _cc
+	_D = Instance.new("BodyVelocity")
+	_D.velocity = Vector3.zero
+	_D.maxForce = Vector3.new(9e9, 9e9, 9e9)
+	_D.Parent = _cc
+	_cd.PlatformStand = true
+	local _ce = { F = 0, B = 0, L = 0, R = 0, Q = 0, E = 0 }
+	local _cf = Workspace.CurrentCamera
+	_C = RunService.RenderStepped:Connect(function()
+		if not _A or not _cb or not _cc or not _cd or _cd.Health <= 0 then
+			_bX()
+			return
+		end
+		_cd.PlatformStand = true
+		_ce.F = UserInputService:IsKeyDown(Enum.KeyCode.W) and 1 or 0
+		_ce.B = UserInputService:IsKeyDown(Enum.KeyCode.S) and -1 or 0
+		_ce.L = UserInputService:IsKeyDown(Enum.KeyCode.A) and -1 or 0
+		_ce.R = UserInputService:IsKeyDown(Enum.KeyCode.D) and 1 or 0
+		_ce.Q = UserInputService:IsKeyDown(Enum.KeyCode.Space) and 1 or 0
+		_ce.E = UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) and -1 or 0
+		local _cg = Vector3.new(_ce.L + _ce.R, _ce.Q + _ce.E, _ce.F + _ce.B)
+		if _cg.Magnitude > 0 then
+			_cg = _cg.Unit
+		end
+		_E.cframe = _cf.CFrame
+		local _ch = (_cf.CFrame.RightVector * (_cg.X * _B))
+			+ (Vector3.new(0, 1, 0) * (_cg.Y * _B))
+			+ (_cf.CFrame.LookVector * (_cg.Z * _B))
+		_D.velocity = _ch
+	end)
+end
+local function _ci(_cj)
+	if _cj == nil then
+		_A = not _A
+	else
+		_A = _cj
+	end
+	if _A then
+		_ca()
+	else
+		_bX()
+	end
+	if _N then
+		_N(_A)
+	end
+end
+local function _ck()
+	local _cl = localPlayer.Character
+	if not _cl then
+		return
+	end
+	for _cm, _cn in ipairs(_cl:GetDescendants()) do
+		if _cn:IsA("BasePart") and _cn.CanCollide then
+			_cn.CanCollide = false
+		end
+	end
+end
+local function _co(_cp)
+	if _cp == nil then
+		_t = not _t
+	else
+		_t = _cp
+	end
+	if _t then
+		if not _u then
+			_u = RunService.Stepped:Connect(_ck)
+		end
+	else
+		if _u then
+			_u:Disconnect()
+			_u = nil
+		end
+	end
+	if _M then
+		_M(_t)
+	end
+end
+table.insert(
+	_bo,
+	UserInputService.JumpRequest:Connect(function()
+		if _F then
+			local _cq = localPlayer.Character
+			local _cr = _cq and _cq:FindFirstChildOfClass("Humanoid")
+			if _cr then
+				_cr:ChangeState(Enum.HumanoidStateType.Jumping)
+			end
+		end
+	end)
+)
+local function _cs(_ct)
+	_F = _ct == true
+end
+local function _cu(_cv)
+	_I = _cv
+	local _cw = localPlayer.Character
+	if _cw then
+		local _cx = _cw:FindFirstChildOfClass("Humanoid")
+		if _cx and _H then
+			_cx.WalkSpeed = _I
+		end
+	end
+end
+local function _cy(_cz)
+	if _cz == nil then
+		_H = not _H
+	else
+		_H = _cz
+	end
+	local _cA = localPlayer.Character
+	if _cA then
+		local _cB = _cA:FindFirstChildOfClass("Humanoid")
+		if _cB then
+			if _H then
+				_cB.WalkSpeed = _I
+			else
+				_cB.WalkSpeed = _J
+			end
+		end
+	end
+	if _O then
+		_O(_H)
+	end
+end
+local function _cC(_cD)
+	local _cE = _cD
+	local _cF = 0
+	while _cE and _cE.Parent and _cE.Parent ~= carContainer do
+		_cE = _cE.Parent
+		_cF += 1
+		if _cF > 20 then
+			return nil
+		end
+	end
+	if _cE and _cE.Parent == carContainer then
+		return _cE
+	end
+	return nil
+end
+local function _cG(_cH, _cI)
+	if _cI and _cI:IsA("VehicleSeat") then
+		_V = _cC(_cI)
+	else
+		_V = nil
+	end
+end
+local function _cJ(_cK)
+	task.spawn(function()
+		local _cL = _cK:WaitForChild("Humanoid", 5)
+		if not _cL then
+			return
+		end
+		if _W then
+			_W:Disconnect()
+			_W = nil
+		end
+		_V = nil
+		_W = _cL.Seated:Connect(_cG)
+	end)
+end
+if localPlayer.Character then
+	_cJ(localPlayer.Character)
+end
+table.insert(_bo, localPlayer.CharacterAdded:Connect(_cJ))
+local function _cM()
+	if not _V then
+		return
+	end
+	local _cN = _V:FindFirstChild("Body") and _V.Body:FindFirstChild("Main")
+	if not _cN then
+		return
+	end
+	_V.PrimaryPart = _cN
+	local _cO = _cN.CFrame
+	local _cP, _cQ, _cR = _cO:ToEulerAnglesYXZ()
+	_V:PivotTo(CFrame.new(_cO.Position) * CFrame.Angles(_cP + math.pi, _cQ, _cR))
+end
+task.spawn(function()
+	local _cS, _cT, _cU = nil, nil, nil
+	while true do
+		task.wait()
+		if not _P then
+			_cS, _cT, _cU = nil, nil, nil
+			if Workspace:FindFirstChild("CustomCarPlatform") then
+				Workspace.CustomCarPlatform:Destroy()
+			end
+			continue
+		end
+		local _cV = _V
+		if not _cV then
+			if Workspace:FindFirstChild("CustomCarPlatform") then
+				Workspace.CustomCarPlatform:Destroy()
+			end
+			_cS, _cT, _cU = nil, nil, nil
+			continue
+		end
+		local _cW = _cV:FindFirstChild("Body") and _cV.Body:FindFirstChild("Main")
+		if not _cW then
+			continue
+		end
+		_cV.PrimaryPart = _cW
+		local _cX = _cW.Position
+		if not Workspace:FindFirstChild("CustomCarPlatform") then
+			local _cY = Instance.new("Part")
+			_cY.Size = Vector3.new(100, 1, 100)
+			_cY.Name = "CustomCarPlatform"
+			_cY.Anchored = true
+			_cY.CanCollide = true
+			_cY.Transparency = 1
+			_cY.Parent = Workspace
+		end
+		if not _cS then
+			_cS = _cX.Y
+			_cT = _cS + _Q
+			_cU = _Q
+		elseif _Q ~= _cU then
+			_cT = _cS + _Q
+			_cU = _Q
+		end
+		if UserInputService:IsKeyDown(Enum.KeyCode.Q) then
+			_Q = math.clamp(_Q + 1, 0, 100)
+			_cT = _cS + _Q
+			if _T then
+				_T(_Q)
+			end
+		end
+		if UserInputService:IsKeyDown(Enum.KeyCode.E) then
+			_Q = math.clamp(_Q - 1, 0, 100)
+			_cT = _cS + _Q
+			if _T then
+				_T(_Q)
+			end
+		end
+		local _cZ, _da, _db = _cW.CFrame:ToEulerAnglesYXZ()
+		if _cX.Y < _cT - 0.1 then
+			local _dc = math.min(_cX.Y + 1.5, _cT)
+			_cV:PivotTo(CFrame.new(Vector3.new(_cX.X, _dc, _cX.Z)) * CFrame.Angles(_cZ, _da, _db))
+		elseif _cX.Y > _cT + 0.1 then
+			local _dd = math.max(_cX.Y - 1.5, _cT)
+			_cV:PivotTo(CFrame.new(Vector3.new(_cX.X, _dd, _cX.Z)) * CFrame.Angles(_cZ, _da, _db))
+		end
+	end
+end)
+RunService.Heartbeat:Connect(function()
+	pcall(function()
+		local _de = Workspace:FindFirstChild("CustomCarPlatform")
+		if not _de or not _V or not _V:FindFirstChild("Wheels") then
+			return
+		end
+		local _df = _V.Wheels:FindFirstChildWhichIsA("BasePart")
+		if _df then
+			_de.Position = Vector3.new(_df.Position.X, _df.Position.Y - 1.3, _df.Position.Z)
+		end
+	end)
+end)
+RunService.RenderStepped:Connect(function()
+	local _dg = _V
+	if _dg then
+		local _dh = _dg:FindFirstChild("RWD")
+		local _di = _dg:FindFirstChild("LW") and _dg.LW:FindFirstChild("VS")
+		local _dj = _dg:FindFirstChild("RW") and _dg.RW:FindFirstChild("VS")
+		local _dk = _dg:FindFirstChild("Body") and _dg.Body:FindFirstChild("VehicleSeat")
+		if _dh and _di and _dj and _dk then
+			if _R then
+				_dh.MaxSpeed = _S
+				_di.MaxSpeed = _S
+				_dj.MaxSpeed = _S
+				_dk.MaxSpeed = _S
+				_dh.Torque = 5
+				_di.Torque = 5
+				_dj.Torque = 5
+				_dk.Torque = 5
+			end
+		end
+	end
+end)
+table.insert(
+	_bo,
+	localPlayer.CharacterAdded:Connect(function(_dl)
+		local _dm = _dl:WaitForChild("Humanoid", 5)
+		if _dm then
+			_J = _dm.WalkSpeed
+		end
+		if _t then
+			_co(false)
+			task.wait(0.5)
+			_co(true)
+		end
+		if _A then
+			_bX()
+			task.wait(0.5)
+			_ca()
+		end
+		if _H then
+			task.wait(0.2)
+			if _dm then
+				_dm.WalkSpeed = _I
+			end
+		end
+	end)
+)
+if localPlayer.Character then
+	local _dn = localPlayer.Character:FindFirstChildOfClass("Humanoid")
+	if _dn then
+		_J = _dn.WalkSpeed
+	end
+end
+local _do = 25
+local _dp = 50
+local function _dq()
+	local _dr = localPlayer.Character
+	if not _dr then
+		return
+	end
+	local _ds = _dr:FindFirstChild("Humanoid")
+	if not _ds then
+		return
+	end
+	_ds:UnequipTools()
+	local _dt = localPlayer:FindFirstChild("Backpack")
+	if _dt then
+		for _du, _dv in ipairs(_dt:GetChildren()) do
+			if _dv:IsA("Tool") then
+				_dv.Enabled = true
+			end
+		end
+	end
+	local _dw = _dr:FindFirstChild("ClientInputHandler")
+	if _dw then
+		_dw.Disabled = false
+	end
+end
+task.spawn(function()
+	while RunService.Heartbeat:Wait() do
+		local _dx = localPlayer.Character
+		if _dx then
+			local _dy = _dx:FindFirstChildOfClass("Humanoid")
+			if _dy then
+				if _H then
+					_dy.WalkSpeed = _I
+				elseif _bk.antitase then
+					if _dy.WalkSpeed == 0 then
+						_dy.WalkSpeed = _do
+					else
+						_do = _dy.WalkSpeed
+					end
+				end
+				if _bk.antitase then
+					if _dy.JumpPower == 0 then
+						_dy.JumpPower = _dp
+					else
+						_dp = _dy.JumpPower
+					end
+				end
+			end
+		end
+	end
+end)
+local function _dz(_dA)
+	local _dB = _dA:WaitForChild("Humanoid")
+	local _dC = _dB:WaitForChild("Animator")
+	_dC.AnimationPlayed:Connect(function(_dD)
+		if _bk.antitase and _dD.Animation.AnimationId == "rbxassetid://279227693" then
+			pcall(function()
+				local _dE = localPlayer.PlayerGui.Home.hud.BackpackUI
+				_dD:Stop()
+				_dD:Destroy()
+				localPlayer.Character.Humanoid.PlatformStand = false
+				localPlayer.Character.Humanoid.Sit = false
+				_dE.Visible = true
+				local _dF = _H and _I or _do
+				local _dG = _dp
+				_dB.WalkSpeed = _dF
+				_dB.JumpPower = _dG
+				_dq()
+				task.delay(0.2, _dq)
+			end)
+		end
+	end)
+end
+table.insert(_bo, localPlayer.CharacterAdded:Connect(_dz))
+if localPlayer.Character then
+	task.spawn(_dz, localPlayer.Character)
+end
+local _dH = nil
+local _dI = nil
+local _dJ = "PrecisionInvisibleRender"
+local _dK = {}
+local _dL = {}
+local function _dM(_dN)
+	local _dO = _dN:FindFirstChildOfClass("Humanoid")
+	if not _dO then
+		return nil
+	end
+	local _dP = _dO:FindFirstChildOfClass("Animator")
+	if not _dP then
+		return nil
+	end
+	local _dQ = _dO.RigType == Enum.HumanoidRigType.R15
+	local _dR = Instance.new("Animation")
+	_dR.AnimationId = _dQ and "rbxassetid://18665825805" or "rbxassetid://215384594"
+	local _dS = _dP:LoadAnimation(_dR)
+	_dS.Priority = Enum.AnimationPriority.Action4
+	_dS:Play(0, 0.001, 0)
+	_dR:Destroy()
+	task.delay(0, function()
+		_dS.TimePosition = _dQ and 1.95 or 0.4
+	end)
+	return _dS
+end
+local function _dT()
+	pcall(function()
+		RunService:UnbindFromRenderStep(_dJ)
+	end)
+	if _dI then
+		_dI:Stop()
+		_dI:Destroy()
+		_dI = nil
+	end
+	local _dU = localPlayer.Character
+	local _dV = _dU and _dU:FindFirstChild("HumanoidRootPart")
+	if _dV and _dH then
+		_dV.CFrame = _dH
+		local _dW = _dV.AssemblyLinearVelocity
+		_dV.AssemblyLinearVelocity = Vector3.new(_dW.X, 0, _dW.Z)
+	end
+	_dH = nil
+	if _dU then
+		for _dX, _dY in ipairs(_dU:GetDescendants()) do
+			if _dY:IsA("BasePart") and _dY ~= _dV then
+				if _dK[_dY] ~= nil then
+					_dY.Transparency = _dK[_dY]
+				end
+				if _dL[_dY] ~= nil then
+					_dY.CanCollide = _dL[_dY]
+				end
+			end
+		end
+		if _dV then
+			_dV.Transparency = 1
+		end
+	end
+	table.clear(_dK)
+	table.clear(_dL)
+end
+local function _dZ()
+	local _ea = localPlayer.Character
+	if not _ea then
+		return
+	end
+	local _eb = _ea:FindFirstChildOfClass("Humanoid")
+	local _ec = _ea:FindFirstChild("HumanoidRootPart")
+	if not _eb or not _ec then
+		return
+	end
+	_dI = _dM(_ea)
+	_dH = nil
+	table.clear(_dK)
+	table.clear(_dL)
+	for _ed, _ee in ipairs(_ea:GetDescendants()) do
+		if _ee:IsA("BasePart") and _ee ~= _ec then
+			_dK[_ee] = _ee.Transparency
+			_dL[_ee] = _ee.CanCollide
+			_ee.Transparency = 0.5
+			_ee.CanCollide = false
+		end
+	end
+	_ec.Transparency = 1
+	pcall(function()
+		RunService:UnbindFromRenderStep(_dJ)
+	end)
+	RunService:BindToRenderStep(_dJ, Enum.RenderPriority.Camera.Value - 1, function()
+		if _bk.invisible and _dH and _ec.Parent then
+			_ec.CFrame = _dH
+			if _dI then
+				_dI:AdjustWeight(0.001)
+			end
+		end
+	end)
+end
+RunService.Heartbeat:Connect(function()
+	if not _bk.invisible then
+		return
+	end
+	local _ef = localPlayer.Character
+	local _eg = _ef and _ef:FindFirstChildOfClass("Humanoid")
+	local _eh = _ef and _ef:FindFirstChild("HumanoidRootPart")
+	if not _eg or not _eh then
+		return
+	end
+	local _ei = _eg.RigType == Enum.HumanoidRigType.R15
+	local _ej = _eg.HipHeight + (_eh.Size.Y / 2) - 1
+	_dH = _eh.CFrame
+	_eh.CFrame = (_eh.CFrame - Vector3.new(0, _ej, 0)) * CFrame.Angles(math.rad(_ei and 180 or 90), 0, 0)
+	local _ek = _eh.AssemblyLinearVelocity
+	_eh.AssemblyLinearVelocity = Vector3.new(_ek.X, 0, _ek.Z)
+	if _dI then
+		_dI:AdjustWeight(100)
+	end
+end)
+table.insert(
+	_bo,
+	localPlayer.CharacterAdded:Connect(function(_el)
+		if _bk.invisible then
+			task.wait(0.5)
+			_dZ()
+		end
+	end)
+)
+local function _em(_en)
+	_bk.invisible = _en == true
+	if _bk.invisible then
+		_dZ()
+	else
+		_dT()
+	end
+end
+local _eo = {}
+local _ep = {}
+local _eq = {
+	["http://www.roblox.com/asset/?id=125750702"] = true,
+	["http://www.roblox.com/asset/?id=128777973"] = true,
+	["http://www.roblox.com/asset/?id=128853357"] = true,
+	["http://www.roblox.com/asset/?id=129423030"] = true,
+	["http://www.roblox.com/asset/?id=129423131"] = true,
+	["http://www.roblox.com/asset/?id=129967390"] = true,
+	["http://www.roblox.com/asset/?id=129967478"] = true,
+	["http://www.roblox.com/asset/?id=178130996"] = true,
+	["http://www.roblox.com/asset/?id=180426354"] = true,
+	["http://www.roblox.com/asset/?id=180435571"] = true,
+	["http://www.roblox.com/asset/?id=180435792"] = true,
+	["http://www.roblox.com/asset/?id=180436148"] = true,
+	["http://www.roblox.com/asset/?id=180436334"] = true,
+	["http://www.roblox.com/asset/?id=182393478"] = true,
+	["http://www.roblox.com/asset/?id=182435998"] = true,
+	["http://www.roblox.com/asset/?id=182436842"] = true,
+	["http://www.roblox.com/asset/?id=182436935"] = true,
+	["http://www.roblox.com/asset/?id=182491037"] = true,
+	["http://www.roblox.com/asset/?id=182491065"] = true,
+	["http://www.roblox.com/asset/?id=182491248"] = true,
+	["http://www.roblox.com/asset/?id=182491277"] = true,
+	["http://www.roblox.com/asset/?id=182491368"] = true,
+	["http://www.roblox.com/asset/?id=182491423"] = true,
+	["rbxassetid://279227693"] = true,
+	["rbxassetid://279229192"] = true,
+	["rbxassetid://287112271"] = true,
+	["rbxassetid://388723916"] = true,
+	["rbxassetid://388726667"] = true,
+	["rbxassetid://389472570"] = true,
+	["rbxassetid://405194080"] = true,
+	["rbxassetid://405212265"] = true,
+	["rbxassetid://481088553"] = true,
+	["rbxassetid://481089053"] = true,
+	["rbxassetid://484200742"] = true,
+	["rbxassetid://484926359"] = true,
+	["rbxassetid://83690472549256"] = true,
+	["rbxassetid://107176344504758"] = true,
+	["rbxassetid://111090572475133"] = true,
+	["rbxassetid://113267949064300"] = true,
+	["rbxassetid://131326339350805"] = true,
+	["rbxassetid://18665825805"] = true,
+	["rbxassetid://215384594"] = true,
+}
+pcall(function()
+	for _er, _es in ipairs(ReplicatedStorage:GetDescendants()) do
+		if _es:IsA("Animation") then
+			_eq[_es.AnimationId] = true
+		end
+	end
+end)
+local function _et(_eu)
+	local _ev = _eu.Animation and _eu.Animation.AnimationId
+	if not _ev or _eq[_ev] then
+		return
+	end
+	if _eo[_eu] then
+		task.cancel(_eo[_eu])
+	end
+	_eo[_eu] = task.spawn(function()
+		repeat
+			_eu:AdjustWeight(0, 0)
+			task.wait()
+		until not (_eu.IsPlaying and _bk.anti_invisible)
+		_eo[_eu] = nil
+	end)
+end
+local function _ew(_ex)
+	local _ey = _ex:WaitForChild("Humanoid", 5)
+	if not _ey then
+		return
+	end
+	local _ez = _ey:WaitForChild("Animator", 5)
+	if not _ez then
+		return
+	end
+	local _eB = _ez.AnimationPlayed:Connect(function(_eA)
+		if _bk.anti_invisible then
+			_et(_eA)
+		end
+	end)
+	_ep[_ex] = _eB
+	for _eC, _eD in ipairs(_ez:GetPlayingAnimationTracks()) do
+		if _bk.anti_invisible then
+			_et(_eD)
+		end
+	end
+end
+local function _eE(_eF)
+	if _eF == localPlayer then
+		return
+	end
+	if _eF.Character then
+		task.spawn(_ew, _eF.Character)
+	end
+	table.insert(
+		_bo,
+		_eF.CharacterAdded:Connect(function(_eG)
+			task.spawn(_ew, _eG)
+		end)
+	)
+end
+for _eH, _eI in ipairs(Players:GetPlayers()) do
+	_eE(_eI)
+end
+table.insert(_bo, Players.PlayerAdded:Connect(_eE))
+local function _eJ(_eK)
+	_bk.anti_invisible = _eK == true
+end
+RunService.Heartbeat:Connect(function()
+	local _eL = localPlayer.Character
+	if not _eL then
+		return
+	end
+	local _eM = _eL:FindFirstChild("AntiJump")
+	if _eM then
+		_eM.Disabled = _bk.infinite_stamina
+	end
+end)
+local function _eN(_eO)
+	_bk.infinite_stamina = _eO == true
+end
+local _eP = nil
+local _eQ = nil
+local function _eR(_eS)
+	local _eT = weaponLocations[_eS]
+	if not _eT then
+		return
+	end
+	local _eU = localPlayer:FindFirstChild("Backpack")
+	local _eV = localPlayer.Character
+	if (_eU and _eU:FindFirstChild(_eS)) or (_eV and _eV:FindFirstChild(_eS)) then
+		return
+	end
+	if _eP then
+		_eP:Disconnect()
+		_eP = nil
+	end
+	if _eQ then
+		_eQ:Disconnect()
+		_eQ = nil
+	end
+	if not _eV then
+		return
+	end
+	local _eW = _eV:FindFirstChild("HumanoidRootPart")
+	if not _eW then
+		return
+	end
+	local _eX = _eW.CFrame
+	local _eY = false
+	if _eU then
+		_eQ = _eU.ChildAdded:Connect(function(_eZ)
+			if _eZ.Name == _eS then
+				_eY = true
+				if _eP then
+					_eP:Disconnect()
+					_eP = nil
+				end
+				if _eQ then
+					_eQ:Disconnect()
+					_eQ = nil
+				end
+				_eW.CFrame = _eX
+			end
+		end)
+	end
+	local _fa = tick()
+	local _fb = 1.0
+	_eP = RunService.Heartbeat:Connect(function()
+		if _eY or (tick() - _fa > _fb) then
+			if _eP then
+				_eP:Disconnect()
+				_eP = nil
+			end
+			if _eQ then
+				_eQ:Disconnect()
+				_eQ = nil
+			end
+			_eW.CFrame = _eX
+			return
+		end
+		local _fc = localPlayer.Character and localPlayer.Character:FindFirstChild("HumanoidRootPart")
+		if not _fc then
+			return
+		end
+		if _eS == "FAL" then
+			local _fd = math.random(-3, 3)
+			local _fe = math.random(-3, 3)
+			_fc.CFrame = CFrame.new(_eT.targetPos.X + _fd, _eT.targetPos.Y, _eT.targetPos.Z + _fe)
+		else
+			_fc.CFrame = _eT.targetPos
+		end
+		if _eT.giverModel and giverPressed then
+			pcall(function()
+				giverPressed:FireServer(_eT.giverModel)
+			end)
+		end
+	end)
+end
+local function _ff(_fg)
+	if _fg.Team then
+		return _fg.Team.Name
+	end
+	return "Inmates"
+end
+local function _fh(_fi)
+	local _fj = _fi.Character
+	if not _fj then
+		return false
+	end
+	return _fj:FindFirstChildOfClass("ForceField") ~= nil
+end
+local function _fk(_fl)
+	if not _fl then
+		return false
+	end
+	local _fm = _fl:FindFirstChild("HumanoidRootPart")
+	if not _fm then
+		return false
+	end
+	local _fn = localPlayer.Character
+	local _fo = _fn and _fn:FindFirstChild("HumanoidRootPart")
+	if not _fo then
+		return false
+	end
+	local _fp = _fm.Position
+	local _fq = _fo.Position - _fp
+	local _fr = RaycastParams.new()
+	_fr.FilterType = Enum.RaycastFilterType.Blacklist
+	_fr.FilterDescendantsInstances = { localPlayer.Character, _fl }
+	local _fs = Workspace:Raycast(_fp, _fq, _fr)
+	return _fs == nil
+end
+local function _ft(_fu)
+	local _fv = _fu.Character
+	if not _fv then
+		return false
+	end
+	local _fw = _fv:FindFirstChildOfClass("Humanoid")
+	if not _fw or _fw.Health <= 0 then
+		return false
+	end
+	if _bk.forcefield_check and _fh(_fu) then
+		return false
+	end
+	local _fx = _ff(_fu)
+	local _fy = _bk.selected_aimbot_teams[_fx] == true
+	if not _fy and _fx == "Inmates" then
+		if _bk.selected_aimbot_teams["Hostile Inmates"] and _fv:GetAttribute("Hostile") == true then
+			_fy = true
+		elseif _bk.selected_aimbot_teams["Trespassing Inmates"] and _fv:GetAttribute("Trespassing") == true then
+			_fy = true
+		end
+	end
+	if not _fy then
+		return false
+	end
+	if _bk.visible_check and not _fk(_fv) then
+		return false
+	end
+	return true
+end
+local function _fz(_fA)
+	local _fB = _ff(_fA)
+	return _bk.selected_esp_teams[_fB] == true
+end
+local function _fC(_fD)
+	for _fE, _fF in pairs(_r) do
+		if _fE and _fE.Parent then
+			_fE.Size = _fF
+			_fE.Transparency = 0
+		end
+	end
+	_r = {}
+end
+local function _fG(_fH)
+	if not _fH then
+		return
+	end
+	local _fI = _fH:FindFirstChild("HumanoidRootPart") or _fH:FindFirstChild("Head")
+	if _fI then
+		if not _r[_fI] then
+			_r[_fI] = _fI.Size
+		end
+		_fI.Size = Vector3.new(_p, _p, _p)
+		_fI.Transparency = _q
+		_fI.CanCollide = false
+	end
+end
+local function _fJ(_fK)
+	if _fK == localPlayer then
+		return
+	end
+	if _fK.Character then
+		_fG(_fK.Character)
+	end
+	_s[_fK] = _fK.CharacterAdded:Connect(function(_fL)
+		task.wait(0.2)
+		if _o then
+			_fG(_fL)
+		end
+	end)
+end
+local function _fM()
+	for _fN, _fO in ipairs(Players:GetPlayers()) do
+		_fJ(_fO)
+	end
+	_s["_PlayerAdded"] = Players.PlayerAdded:Connect(_fJ)
+end
+local function _fP()
+	_o = false
+	for _fQ, _fR in ipairs(Players:GetPlayers()) do
+		if _fR.Character then
+			_fC(_fR.Character)
+		end
+	end
+	for _fS, _fT in pairs(_s) do
+		if _fT and _fT.Disconnect then
+			_fT:Disconnect()
+		end
+	end
+	_s = {}
+end
+local function _fU(_fV)
+	local _fW = {}
+	for _fX, _fY in pairs(_bk.selected_hit_parts) do
+		if _fY then
+			local _fZ = {}
+			if _fX == "Head" then
+				table.insert(_fZ, "Head")
+			elseif _fX == "Torso" then
+				table.insert(_fZ, "Torso")
+				table.insert(_fZ, "UpperTorso")
+			elseif _fX == "Right Arm" then
+				table.insert(_fZ, "Right Arm")
+				table.insert(_fZ, "RightUpperArm")
+			elseif _fX == "Left Arm" then
+				table.insert(_fZ, "Left Arm")
+				table.insert(_fZ, "LeftUpperArm")
+			elseif _fX == "Right Leg" then
+				table.insert(_fZ, "Right Leg")
+				table.insert(_fZ, "RightUpperLeg")
+			elseif _fX == "Left Leg" then
+				table.insert(_fZ, "Left Leg")
+				table.insert(_fZ, "LeftUpperLeg")
+			end
+			for _ga, _gb in ipairs(_fZ) do
+				if _fV:FindFirstChild(_gb) then
+					table.insert(_fW, _gb)
+				end
+			end
+		end
+	end
+	if #_fW > 0 then
+		return _fW[math.random(1, #_fW)]
+	end
+	return "Head"
+end
+local function _gc(_gd)
+	if _gd and _gd.Character and _gd.Character:FindFirstChildOfClass("Humanoid") then
+		pcall(function()
+			_gd.Character:FindFirstChildOfClass("Humanoid").DisplayDistanceType =
+				Enum.HumanoidDisplayDistanceType.Viewer
+		end)
+	end
+end
+local _ge = Instance.new("Folder")
+_ge.Name = "ESP"
+pcall(function()
+	_ge.Parent = CoreGui
+end)
+if not _ge.Parent then
+	_ge.Parent = Workspace
+end
+local _gf = Instance.new("BoxHandleAdornment")
+_gf.Name = "nilBox"
+_gf.Size = Vector3.new(1, 2, 1)
+_gf.Color3 = Color3.new(100 / 255, 100 / 255, 100 / 255)
+_gf.Transparency = 0.7
+_gf.ZIndex = 0
+_gf.AlwaysOnTop = false
+_gf.Visible = false
+local _gg = Instance.new("BillboardGui")
+_gg.Name = "nilNameTag"
+_gg.Enabled = false
+_gg.Size = UDim2.new(0, 200, 0, 50)
+_gg.AlwaysOnTop = true
+_gg.StudsOffset = Vector3.new(0, 1.8, 0)
+local _gh = Instance.new("TextLabel", _gg)
+_gh.Name = "Tag"
+_gh.BackgroundTransparency = 1
+_gh.Position = UDim2.new(0, -50, 0, 0)
+_gh.Size = UDim2.new(0, 300, 0, 20)
+_gh.TextSize = 11
+_gh.TextColor3 = Color3.new(1, 1, 1)
+_gh.TextStrokeColor3 = Color3.new(0, 0, 0)
+_gh.TextStrokeTransparency = 0.4
+_gh.Text = "nil"
+_gh.Font = Enum.Font.GothamBold
+local function _gi(_gj)
+	local _gk = _ge:FindFirstChild(_gj.Name)
+	if _gk then
+		_gk:ClearAllChildren()
+	end
+	if _gj.Character and _gj.Character:FindFirstChild("GetReal") then
+		_gj.Character.GetReal:Destroy()
+	end
+	_gc(_gj)
+end
+local function _gl(_gm)
+	if not _bk.esp_enabled or not _fz(_gm) then
+		_gi(_gm)
+		return
+	end
+	repeat
+		task.wait()
+	until _gm.Character ~= nil
+	local _gn = _gm.Character:WaitForChild("Humanoid", 5)
+	if not _gn then
+		return
+	end
+	local _go = _ge:FindFirstChild(_gm.Name)
+	if not _go then
+		return
+	end
+	_go:ClearAllChildren()
+	local _gp = _gf:Clone()
+	_gp.Name = _gm.Name .. "Box"
+	_gp.Adornee = _gm.Character
+	_gp.Parent = _go
+	local _gq = _gg:Clone()
+	_gq.Name = _gm.Name .. "NameTag"
+	_gq.Enabled = true
+	_gq.Parent = _go
+	_gq.Adornee = _gm.Character:WaitForChild("Head", 5)
+	if not _gq.Adornee then
+		_gi(_gm)
+		return
+	end
+	_gq.Tag.Text = _gm.Name
+	local _gr = _gm.TeamColor and Color3.new(_gm.TeamColor.r, _gm.TeamColor.g, _gm.TeamColor.b)
+		or Color3.fromRGB(255, 255, 255)
+	_gp.Color3 = _gr
+	_gq.Tag.TextColor3 = _gr
+	local _gs
+	local _gt = function()
+		if
+			not pcall(function()
+				_gm.Character.Humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Viewer
+			end)
+		then
+			if _gs then
+				_gs:Disconnect()
+			end
+		end
+	end
+	_gt()
+	_gs = _gm.Character.Humanoid.Changed:Connect(_gt)
+	table.insert(_bo, _gs)
+	return
+end
+local function _gu(_gv)
+	local _gw = _ge:FindFirstChild(_gv.Name) or Instance.new("Folder", _ge)
+	_gw.Name = _gv.Name
+	table.insert(
+		_bo,
+		_gv.CharacterAdded:Connect(function()
+			pcall(_gl, _gv)
+		end)
+	)
+	table.insert(
+		_bo,
+		_gv.CharacterRemoving:Connect(function()
+			pcall(_gi, _gv)
+		end)
+	)
+	table.insert(
+		_bo,
+		_gv.Changed:Connect(function(_gx)
+			if _gx == "TeamColor" or _gx == "Team" then
+				_gi(_gv)
+				task.wait()
+				_gl(_gv)
+			end
+		end)
+	)
+	if _gv.Character then
+		pcall(_gl, _gv)
+	end
+end
+for _gy, _gz in ipairs(Players:GetPlayers()) do
+	task.spawn(function()
+		pcall(_gu, _gz)
+	end)
+end
+table.insert(
+	_bo,
+	Players.PlayerAdded:Connect(function(_gA)
+		pcall(_gu, _gA)
+	end)
+)
+local function _gB(_gC, _gD)
+	if not _bk.esp_enabled or not _fz(_gC) then
+		if _gC.Character and _gC.Character:FindFirstChild("GetReal") then
+			_gC.Character.GetReal.Enabled = false
+		end
+		return
+	end
+	if _gC.Character then
+		local _gE = _gC.Character:FindFirstChild("GetReal")
+		if not _gE then
+			_gE = Instance.new("Highlight")
+			_gE.Name = "GetReal"
+			_gE.Adornee = _gC.Character
+			_gE.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+			_gE.FillColor = _gD
+			_gE.Parent = _gC.Character
+		else
+			_gE.FillColor = _gD
+			_gE.Enabled = true
+		end
+	end
+end
+local _gF = true
+task.spawn(function()
+	while _gF and task.wait(0.1) do
+		if _bk.esp_enabled then
+			for _gG, _gH in ipairs(Players:GetPlayers()) do
+				if _gH ~= localPlayer then
+					if _fz(_gH) then
+						local _gI = _G.UseTeamColor
+								and (_gH.TeamColor and _gH.TeamColor.Color or Color3.fromRGB(255, 255, 255))
+							or (is_enemy_team(_gH) and _G.EnemyColor or _G.FriendColor)
+						_gB(_gH, _gI)
+					else
+						_gi(_gH)
+					end
+				end
+			end
+		else
+			for _gJ, _gK in ipairs(Players:GetPlayers()) do
+				_gi(_gK)
+			end
+			_ge:ClearAllChildren()
+		end
+	end
+end)
+local _gL = Drawing.new("Circle")
+_gL.Position = _bB()
+_gL.Visible = _bk.show_fov
+_gL.Color = _bk.fov_color
+_gL.Radius = _bk.fov_size
+_gL.Transparency = 0.8
+_gL.Thickness = 1.5
+_gL.Filled = false
+_gL.NumSides = 64
+table.insert(
+	_bo,
+	RunService.PreRender:Connect(function()
+		_gL.Position = _bB()
+		_gL.Radius = _bk.fov_size
+		_gL.Visible = _bk.show_fov
+		_gL.Color = _bk.fov_color
+	end)
+)
+local function _gM(_gN)
+	_gN = _gN or math.huge
+	local _gO = nil
+	local _gP = nil
+	local _gQ = nil
+	local _gR = _gN
+	local _gS = _bB()
+	for _gT, _gU in Players:GetPlayers() do
+		if _gU == localPlayer then
+			continue
+		end
+		local _gV = _gU.Character
+		if not _gV then
+			continue
+		end
+		local _gW = _gV:FindFirstChildOfClass("Humanoid")
+		if not _gW or _gW.Health <= 0 then
+			continue
+		end
+		if not _ft(_gU) then
+			continue
+		end
+		local _gX = _fU(_gV)
+		local _gY = _gV:FindFirstChild(_gX) or _gV:FindFirstChild("Head") or _bJ(_gV)
+		if not _gY then
+			continue
+		end
+		local _gZ = Workspace.CurrentCamera:WorldToViewportPoint(_gY.Position)
+		if _gZ.Z <= 0 then
+			continue
+		end
+		local _ha = (Vector2.new(_gZ.X, _gZ.Y) - _gS).Magnitude
+		if _ha < _gR then
+			_gO = _gU
+			_gP = _gY
+			_gQ = _gY.Position
+			_gR = _ha
+		end
+	end
+	return _gO, _gP, _gQ
+end
+local function _hb()
+	local _hc = localPlayer.Character
+	if not _hc then
+		return nil
+	end
+	for _hd, _he in ipairs(_hc:GetChildren()) do
+		if _he:IsA("Tool") then
+			return _he
+		end
+	end
+	return nil
+end
+local _hf = RaycastParams.new()
+_hf.FilterType = Enum.RaycastFilterType.Exclude
+_hf.CollisionGroup = "ClientBullet"
+local _hg = {}
+local _hh = false
+local function _hi(_hj, _hk)
+	local _hl, _hm = pcall(function()
+		return localPlayer.PlayerGui
+			:WaitForChild("Home", 3)
+			:WaitForChild("hud", 3)
+			:WaitForChild("BottomRightFrame", 3)
+			:WaitForChild("GunFrame", 3)
+	end)
+	if not _hl or not _hm then
+		return
+	end
+	local _hn = _hm:FindFirstChild("BulletsLabel")
+	if not _hn then
+		return
+	end
+	local _ho = _hj:GetAttribute("Behavior")
+	if _ho == "Sniper" then
+		local _hp = _hj:GetAttribute("StoredAmmo") or 0
+		_hn.Text = _hk .. " | " .. _hp
+	else
+		local _hq = _hj:GetAttribute("MaxAmmo") or _hk
+		_hn.Text = _hk .. "/" .. _hq
+	end
+end
+local function _hr(_hs, _ht, _hu, _hv)
+	local _hw = math.random()
+	local _hx = _hs:GetAttribute("Behavior")
+	if _hx == "Sniper" or _hx == "Shotgun" then
+		_hw = math.sqrt(_hw)
+	end
+	local _hy = _hs:GetAttribute("Range") or 1000
+	local _hz = CFrame.new(_ht, _hu)
+	local _hA = 360 - 720 * math.random()
+	local _hB = (_hz * CFrame.Angles(0, 0, math.rad(_hA)) * CFrame.Angles(0, _hw * _hv, 0)).LookVector * _hy
+	_hh = true
+	local _hC = Workspace:Raycast(_ht, _hB, _hf)
+	_hh = false
+	local _hD = _hC and _hC.Instance or nil
+	local _hE = _hC and _hC.Position or (_ht + _hB)
+	return _hD, _hE
+end
+local function _hF(_hG)
+	if not _hG or not shootEvent then
+		return
+	end
+	local _hH, _hI, _hJ = _gM(_bk.fov_size)
+	if not _hI then
+		return
+	end
+	local _hK = _hG:GetAttribute("Behavior")
+	local _hL = _hG:GetAttribute("Local_ReloadSession") or 0
+	local _hM = _hG:GetAttribute("Local_CurrentAmmo") or 0
+	if _hL ~= 0 then
+		return
+	end
+	if _hM <= 0 then
+		return
+	end
+	local _hN = localPlayer.Character
+	local _hO = _hN and _hN:FindFirstChild("Head")
+	if not _hO then
+		return
+	end
+	local _hP = _hO.Position
+	_hf.FilterDescendantsInstances = { _hN }
+	local _hQ = _hJ
+	local _hR = _hG:GetAttribute("ProjectileCount") or 1
+	local _hS = _hG:GetAttribute("SpreadRadius") or 0
+	local _hT = _hG:FindFirstChild("Muzzle")
+	local _hU = _hT and _hT.Position or _hP
+	local _hV = {}
+	for _hW = 1, _hR do
+		local _hX, _hY = _hr(_hG, _hP, _hQ, _hS)
+		table.insert(_hV, { _hP, _hY, _hX })
+		if gunTracers then
+			pcall(function()
+				if _hK == "Sniper" then
+					gunTracers.createSniper(_hU, _hY)
+				elseif _hK == "Taser" then
+					gunTracers.createTaser(_hU, _hY)
+				else
+					gunTracers.createBullet(_hU, _hY)
+				end
+			end)
+		end
+	end
+	shootEvent:FireServer(_hV)
+	local _hZ = _hM - 1
+	_hG:SetAttribute("Local_CurrentAmmo", _hZ)
+	_hi(_hG, _hZ)
+	pcall(function()
+		local _ia = _hG:FindFirstChild("Handle")
+		if _ia then
+			local _ib = _ia:FindFirstChild("ShootSound")
+			if _ib then
+				local _ic = _ib:Clone()
+				_ic.Parent = _ia
+				_ic:Play()
+				game:GetService("Debris"):AddItem(_ic, 5)
+			end
+			local _id = _ia:FindFirstChild("Flare")
+			if _id then
+				_id.Enabled = true
+				task.delay(0.05, function()
+					if _id then
+						_id.Enabled = false
+					end
+				end)
+			end
+		end
+	end)
+end
+RunService.Heartbeat:Connect(function()
+	if not shootEvent then
+		return
+	end
+	if not _bk.enabled or not _bk.autoshoot then
+		return
+	end
+	local _ie, _if = _gM(_bk.fov_size)
+	if not _if then
+		return
+	end
+	local _ig = localPlayer.Character
+	local _ih = _ig and _ig:FindFirstChildOfClass("Humanoid")
+	if not _ih or _ih.Health <= 0 then
+		return
+	end
+	local _ii = _hb()
+	if not _ii then
+		return
+	end
+	local _ij = _ii:GetAttribute("FireRate") or 0.1
+	local _ik = _ii:GetAttribute("AutoFire")
+	if not _ik then
+		_ij = _ij * 1.5
+	end
+	if _ii.Name == "Remington 870" then
+		_ij = 0.45
+	end
+	local _il = _hg[_ii.Name] or 0
+	if (tick() - _il) < _ij then
+		return
+	end
+	_hg[_ii.Name] = tick()
+	_hF(_ii)
+end)
+local _in = function(_im)
+	return function(...)
+		return _im(...)
+	end
+end
+local _io = filtergc and filtergc("function", { Name = "castRay" }, true)
+local _ip
+if _io and hookfunction then
+	_ip = hookfunction(
+		_io,
+		_in(function(...)
+			if _bk.enabled and math.random(1, 100) <= _bk.hit_chance then
+				local _iq, _ir, _is = _gM(_bk.fov_size)
+				if _iq and _ir and _is then
+					return _ir, _is
+				end
+			end
+			return _ip(...)
+		end)
+	)
+end
+local _it = Instance.new("ScreenGui")
+_it.Name = "AimbotGUI_v20"
+_it.ResetOnSpawn = false
+pcall(function()
+	_it.Parent = CoreGui
+end)
+if not _it.Parent then
+	_it.Parent = localPlayer:WaitForChild("PlayerGui")
+end
+local _iu = false
+local _iv = false
+local _iw = 460
+local _ix = UDim2.new(0, 580, 0, _iw)
+local _iy = UDim2.new(0, 580, 0, 36)
+local _iz = Instance.new("Frame")
+_iz.Name = "MainFrame"
+_iz.Size = _ix
+_iz.Position = UDim2.new(0.5, -290, 0.2, 0)
+_iz.BackgroundColor3 = _bk.main_bg_color
+_iz.BorderSizePixel = 0
+_iz.Active = true
+_iz.Draggable = true
+_iz.ClipsDescendants = false
+_iz.Visible = false
+_iz.Parent = _it
+local _iA = Instance.new("UICorner")
+_iA.CornerRadius = UDim.new(0, 8)
+_iA.Parent = _iz
+local _iB = Instance.new("UIStroke")
+_iB.Color = Color3.fromRGB(35, 40, 52)
+_iB.Thickness = 1.5
+_iB.Parent = _iz
+local _iC = Instance.new("TextButton")
+_iC.Name = "ResizeHandle"
+_iC.Size = UDim2.new(0, 20, 0, 20)
+_iC.Position = UDim2.new(1, -20, 1, -20)
+_iC.BackgroundTransparency = 1
+_iC.Text = "◢"
+_iC.TextColor3 = Color3.fromRGB(180, 185, 205)
+_iC.TextSize = 14
+_iC.Font = Enum.Font.GothamBold
+_iC.ZIndex = 50
+_iC.Parent = _iz
+local _iD = false
+local _iE = Vector2.zero
+local _iF = UDim2.zero
+_iC.InputBegan:Connect(function(_iG)
+	if _iG.UserInputType == Enum.UserInputType.MouseButton1 or _iG.UserInputType == Enum.UserInputType.Touch then
+		_iD = true
+		_iz.Draggable = false
+		_iE = Vector2.new(_iG.Position.X, _iG.Position.Y)
+		_iF = _iz.Size
+	end
+end)
+UserInputService.InputChanged:Connect(function(_iH)
+	if
+		_iD and (_iH.UserInputType == Enum.UserInputType.MouseMovement or _iH.UserInputType == Enum.UserInputType.Touch)
+	then
+		local _iI = Vector2.new(_iH.Position.X, _iH.Position.Y) - _iE
+		local _iJ = math.clamp(_iF.X.Offset + _iI.X, 480, 950)
+		local _iK = math.clamp(_iF.Y.Offset + _iI.Y, 350, 750)
+		_ix = UDim2.new(0, _iJ, 0, _iK)
+		if not _iu then
+			_iz.Size = _ix
+		end
+	end
+end)
+UserInputService.InputEnded:Connect(function(_iL)
+	if _iL.UserInputType == Enum.UserInputType.MouseButton1 or _iL.UserInputType == Enum.UserInputType.Touch then
+		if _iD then
+			_iD = false
+			_iz.Draggable = true
+		end
+	end
+end)
+local _iM = Instance.new("Frame")
+_iM.Name = "TitleBar"
+_iM.Size = UDim2.new(1, 0, 0, 36)
+_iM.BackgroundColor3 = Color3.fromRGB(22, 25, 34)
+_iM.BorderSizePixel = 0
+_iM.Parent = _iz
+local _iN = Instance.new("UICorner")
+_iN.CornerRadius = UDim.new(0, 8)
+_iN.Parent = _iM
+local _iO = Instance.new("TextLabel")
+_iO.Size = UDim2.new(1, -50, 1, 0)
+_iO.Position = UDim2.new(0, 12, 0, 0)
+_iO.BackgroundTransparency = 1
+_iO.Text = "GOY HUB CRACKED BY T.ME/DEBUG_TEAMS"
+_iO.TextColor3 = Color3.fromRGB(240, 243, 255)
+_iO.TextSize = 12
+_iO.Font = Enum.Font.GothamBold
+_iO.TextXAlignment = Enum.TextXAlignment.Left
+_iO.Parent = _iM
+local _iP = Instance.new("TextButton")
+_iP.Size = UDim2.new(0, 26, 0, 26)
+_iP.Position = UDim2.new(1, -32, 0, 5)
+_iP.BackgroundColor3 = Color3.fromRGB(32, 36, 48)
+_iP.BorderSizePixel = 0
+_iP.Text = "−"
+_iP.TextColor3 = Color3.fromRGB(200, 205, 220)
+_iP.Font = Enum.Font.GothamBold
+_iP.TextSize = 14
+_iP.Parent = _iM
+local _iQ = Instance.new("UICorner")
+_iQ.CornerRadius = UDim.new(0, 6)
+_iQ.Parent = _iP
+local _iR = Instance.new("Frame")
+_iR.Name = "TabBar"
+_iR.Size = UDim2.new(1, -20, 0, 30)
+_iR.Position = UDim2.new(0, 10, 0, 44)
+_iR.BackgroundTransparency = 1
+_iR.Parent = _iz
+local _iS = Instance.new("UIListLayout")
+_iS.FillDirection = Enum.FillDirection.Horizontal
+_iS.SortOrder = Enum.SortOrder.LayoutOrder
+_iS.Padding = UDim.new(0, 4)
+_iS.Parent = _iR
+local _iT = Instance.new("Frame")
+_iT.Name = "ContentContainer"
+_iT.Size = UDim2.new(1, -20, 1, -86)
+_iT.Position = UDim2.new(0, 10, 0, 78)
+_iT.BackgroundColor3 = Color3.fromRGB(22, 25, 34)
+_iT.BorderSizePixel = 0
+_iT.ClipsDescendants = false
+_iT.Parent = _iz
+local _iU = Instance.new("UICorner")
+_iU.CornerRadius = UDim.new(0, 8)
+_iU.Parent = _iT
+local _iV = {}
+local _iW = {}
+local _iX = "Aimbot"
+local function createMenuButton(_iZ, _ja)
+	local _jb = Instance.new("TextButton")
+	_jb.Size = UDim2.new(0.142, -3, 1, 0)
+	_jb.BackgroundColor3 = Color3.fromRGB(28, 32, 44)
+	_jb.BorderSizePixel = 0
+	_jb.Text = _iZ
+	_jb.TextColor3 = Color3.fromRGB(150, 155, 175)
+	_jb.Font = Enum.Font.GothamBold
+	_jb.TextSize = 10
+	_jb.LayoutOrder = _ja
+	_jb.Parent = _iR
+	local _jc = Instance.new("UICorner")
+	_jc.CornerRadius = UDim.new(0, 6)
+	_jc.Parent = _jb
+	local _jd = Instance.new("ScrollingFrame")
+	_jd.Name = _iZ .. "Tab"
+	_jd.Size = UDim2.new(1, 0, 1, 0)
+	_jd.BackgroundTransparency = 1
+	_jd.Visible = false
+	_jd.BorderSizePixel = 0
+	_jd.ClipsDescendants = true
+	_jd.ScrollBarThickness = 4
+	_jd.ScrollBarImageColor3 = Color3.fromRGB(255, 255, 255)
+	_jd.CanvasSize = UDim2.new(0, 0, 0, 0)
+	_jd.Parent = _iT
+	local _je = Instance.new("UIPadding")
+	_je.PaddingTop = UDim.new(0, 10)
+	_je.PaddingBottom = UDim.new(0, 20)
+	_je.PaddingLeft = UDim.new(0, 10)
+	_je.PaddingRight = UDim.new(0, 10)
+	_je.Parent = _jd
+	local _jf = Instance.new("UIListLayout")
+	_jf.SortOrder = Enum.SortOrder.LayoutOrder
+	_jf.Padding = UDim.new(0, 8)
+	_jf.Parent = _jd
+	_jf:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+		_jd.CanvasSize =
+			UDim2.new(0, 0, 0, _jf.AbsoluteContentSize.Y + _je.PaddingTop.Offset + _je.PaddingBottom.Offset)
+	end)
+	_iV[_iZ] = _jd
+	_iW[_iZ] = _jb
+	_jb.MouseButton1Click:Connect(function()
+		_iX = _iZ
+		for _jg, _jh in pairs(_iV) do
+			local _ji = (_jg == _iZ)
+			_jh.Visible = _ji
+			local _jj = _bk.ui_color
+			local _jk = Color3.fromRGB(28, 32, 44)
+			local _jl = Color3.fromRGB(255, 255, 255)
+			local _jm = Color3.fromRGB(150, 155, 175)
+			TweenService:Create(
+				_iW[_jg],
+				TweenInfo.new(0.15),
+				{ BackgroundColor3 = _ji and _jj or _jk, TextColor3 = _ji and _jl or _jm }
+			):Play()
+		end
+	end)
+	return _jd
+end
+local _jn = createMenuButton("Aimbot", 1)
+local _jo = createMenuButton("Combat", 2)
+local _jp = createMenuButton("ESP", 3)
+local _jq = createMenuButton("Movement", 4)
+local _jr = createMenuButton("Vehicle", 5)
+local _js = createMenuButton("Teleport", 6)
+local _jt = createMenuButton("Misc", 7)
+_iV["Aimbot"].Visible = true
+_iW["Aimbot"].BackgroundColor3 = _bk.ui_color
+_iW["Aimbot"].TextColor3 = Color3.fromRGB(255, 255, 255)
+local function _ju()
+	_iu = not _iu
+	if _iu then
+		TweenService:Create(_iz, TweenInfo.new(0.2, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Size = _iy })
+			:Play()
+		_iR.Visible = false
+		_iT.Visible = false
+		_iP.Text = "+"
+	else
+		_iR.Visible = true
+		_iT.Visible = true
+		TweenService:Create(_iz, TweenInfo.new(0.2, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Size = _ix })
+			:Play()
+		_iP.Text = "−"
+	end
+end
+local function _jv()
+	_iv = not _iv
+	_iz.Visible = not _iv
+end
+_iP.MouseButton1Click:Connect(_ju)
+table.insert(
+	_bo,
+	UserInputService.InputBegan:Connect(function(_jw, _jx)
+		if not _jx then
+			if _jw.KeyCode == _bk.minimize_ui_key then
+				_ju()
+			elseif _jw.KeyCode == _bk.hide_ui_key then
+				_jv()
+			elseif _jw.KeyCode == _bk.toggle_aimbot_key then
+				_bk.enabled = not _bk.enabled
+				if _L then
+					_L(_bk.enabled)
+				end
+			elseif _jw.KeyCode == _bk.noclip_key then
+				_co()
+			elseif _jw.KeyCode == _bk.fly_key then
+				_ci()
+			elseif _jw.KeyCode == _bk.speed_key then
+				_cy()
+			end
+		end
+	end)
+)
+local function createLabel(_jz, _jA, _jB)
+	local _jC = Instance.new("TextLabel")
+	_jC.Size = UDim2.new(1, 0, 0, 22)
+	_jC.BackgroundTransparency = 1
+	_jC.Text = "— " .. string.upper(_jA) .. " —"
+	_jC.TextColor3 = Color3.fromRGB(130, 140, 165)
+	_jC.TextSize = 10
+	_jC.Font = Enum.Font.GothamBold
+	_jC.LayoutOrder = _jB
+	_jC.Parent = _jz
+	return _jC
+end
+local function _jD(_jE, _jF, _jG, _jH, _jI, _jJ)
+	local _jK = Instance.new("Frame")
+	_jK.Size = UDim2.new(1, 0, 0, 32)
+	_jK.BackgroundColor3 = Color3.fromRGB(28, 32, 44)
+	_jK.BorderSizePixel = 0
+	_jK.LayoutOrder = _jJ
+	_jK.Parent = _jE
+	local _jL = Instance.new("UICorner")
+	_jL.CornerRadius = UDim.new(0, 6)
+	_jL.Parent = _jK
+	local _jM = Instance.new("TextLabel")
+	_jM.Size = UDim2.new(0.45, 0, 1, 0)
+	_jM.Position = UDim2.new(0, 10, 0, 0)
+	_jM.BackgroundTransparency = 1
+	_jM.Text = _jF
+	_jM.TextColor3 = Color3.fromRGB(210, 215, 230)
+	_jM.TextSize = 11
+	_jM.Font = Enum.Font.GothamMedium
+	_jM.TextXAlignment = Enum.TextXAlignment.Left
+	_jM.Parent = _jK
+	local _jN = Instance.new("TextLabel")
+	_jN.Size = UDim2.new(0.3, 0, 1, 0)
+	_jN.Position = UDim2.new(0.45, 0, 0, 0)
+	_jN.BackgroundTransparency = 1
+	_jN.Text = _jG
+	_jN.TextColor3 = Color3.fromRGB(150, 160, 185)
+	_jN.TextSize = 9
+	_jN.Font = Enum.Font.GothamMedium
+	_jN.TextXAlignment = Enum.TextXAlignment.Left
+	_jN.Parent = _jK
+	local _jO = Instance.new("TextButton")
+	_jO.Size = UDim2.new(0, 40, 0, 20)
+	_jO.Position = UDim2.new(1, -48, 0.5, -10)
+	_jO.BackgroundColor3 = _jH and _bk.ui_color or Color3.fromRGB(42, 46, 60)
+	_jO.BorderSizePixel = 0
+	_jO.Text = ""
+	_jO.Parent = _jK
+	local _jP = Instance.new("UICorner")
+	_jP.CornerRadius = UDim.new(1, 0)
+	_jP.Parent = _jO
+	local _jQ = Instance.new("Frame")
+	_jQ.Size = UDim2.new(0, 14, 0, 14)
+	_jQ.Position = _jH and UDim2.new(1, -16, 0.5, -7) or UDim2.new(0, 2, 0.5, -7)
+	_jQ.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	_jQ.BorderSizePixel = 0
+	_jQ.Parent = _jO
+	local _jR = Instance.new("UICorner")
+	_jR.CornerRadius = UDim.new(1, 0)
+	_jR.Parent = _jQ
+	local _jS = _jH
+	_bl[_jO] = function()
+		return _jS
+	end
+	local function _jT(_jU)
+		_jS = _jU
+		local _jV = _jS and _bk.ui_color or Color3.fromRGB(42, 46, 60)
+		local _jW = _jS and UDim2.new(1, -16, 0.5, -7) or UDim2.new(0, 2, 0.5, -7)
+		TweenService:Create(_jO, TweenInfo.new(0.15), { BackgroundColor3 = _jV }):Play()
+		TweenService:Create(_jQ, TweenInfo.new(0.15), { Position = _jW }):Play()
+	end
+	_jO.MouseButton1Click:Connect(function()
+		_jT(not _jS)
+		_jI(_jS)
+	end)
+	return _jT
+end
+local function _jX(_jY, _jZ, _ka, _kb, _kc)
+	local _kd = Instance.new("Frame")
+	_kd.Size = UDim2.new(1, 0, 0, 32)
+	_kd.BackgroundColor3 = Color3.fromRGB(28, 32, 44)
+	_kd.BorderSizePixel = 0
+	_kd.LayoutOrder = _kc
+	_kd.Parent = _jY
+	local _ke = Instance.new("UICorner")
+	_ke.CornerRadius = UDim.new(0, 6)
+	_ke.Parent = _kd
+	local _kf = Instance.new("TextLabel")
+	_kf.Size = UDim2.new(0.65, 0, 1, 0)
+	_kf.Position = UDim2.new(0, 10, 0, 0)
+	_kf.BackgroundTransparency = 1
+	_kf.Text = _jZ
+	_kf.TextColor3 = Color3.fromRGB(210, 215, 230)
+	_kf.TextSize = 11
+	_kf.Font = Enum.Font.GothamMedium
+	_kf.TextXAlignment = Enum.TextXAlignment.Left
+	_kf.Parent = _kd
+	local _kg = Instance.new("TextButton")
+	_kg.Size = UDim2.new(0, 40, 0, 20)
+	_kg.Position = UDim2.new(1, -48, 0.5, -10)
+	_kg.BackgroundColor3 = _ka and _bk.ui_color or Color3.fromRGB(42, 46, 60)
+	_kg.BorderSizePixel = 0
+	_kg.Text = ""
+	_kg.Parent = _kd
+	local _kh = Instance.new("UICorner")
+	_kh.CornerRadius = UDim.new(1, 0)
+	_kh.Parent = _kg
+	local _ki = Instance.new("Frame")
+	_ki.Size = UDim2.new(0, 14, 0, 14)
+	_ki.Position = _ka and UDim2.new(1, -16, 0.5, -7) or UDim2.new(0, 2, 0.5, -7)
+	_ki.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	_ki.BorderSizePixel = 0
+	_ki.Parent = _kg
+	local _kj = Instance.new("UICorner")
+	_kj.CornerRadius = UDim.new(1, 0)
+	_kj.Parent = _ki
+	local _kk = _ka
+	_bl[_kg] = function()
+		return _kk
+	end
+	local function _kl(_km)
+		_kk = _km
+		local _kn = _kk and _bk.ui_color or Color3.fromRGB(42, 46, 60)
+		local _ko = _kk and UDim2.new(1, -16, 0.5, -7) or UDim2.new(0, 2, 0.5, -7)
+		TweenService:Create(_kg, TweenInfo.new(0.15), { BackgroundColor3 = _kn }):Play()
+		TweenService:Create(_ki, TweenInfo.new(0.15), { Position = _ko }):Play()
+	end
+	_kg.MouseButton1Click:Connect(function()
+		_kl(not _kk)
+		_kb(_kk)
+	end)
+	return _kl
+end
+local function createSlider(_kq, _kr, _ks, _kt, _ku, _kv, _kw, _kx)
+	local _ky = Instance.new("Frame")
+	_ky.Size = UDim2.new(1, 0, 0, 42)
+	_ky.BackgroundColor3 = Color3.fromRGB(28, 32, 44)
+	_ky.BorderSizePixel = 0
+	_ky.LayoutOrder = _kx
+	_ky.Parent = _kq
+	local _kz = Instance.new("UICorner")
+	_kz.CornerRadius = UDim.new(0, 6)
+	_kz.Parent = _ky
+	local _kA = Instance.new("TextLabel")
+	_kA.Size = UDim2.new(0.6, 0, 0, 16)
+	_kA.Position = UDim2.new(0, 10, 0, 5)
+	_kA.BackgroundTransparency = 1
+	_kA.Text = _kr
+	_kA.TextColor3 = Color3.fromRGB(210, 215, 230)
+	_kA.TextSize = 11
+	_kA.Font = Enum.Font.GothamMedium
+	_kA.TextXAlignment = Enum.TextXAlignment.Left
+	_kA.Parent = _ky
+	local _kB = Instance.new("TextLabel")
+	_kB.Size = UDim2.new(0.3, 0, 0, 16)
+	_kB.Position = UDim2.new(0.7, -10, 0, 5)
+	_kB.BackgroundTransparency = 1
+	_kB.Text = tostring(_ku) .. _kv
+	_kB.TextColor3 = _bk.ui_color
+	_kB.TextSize = 11
+	_kB.Font = Enum.Font.GothamBold
+	_kB.TextXAlignment = Enum.TextXAlignment.Right
+	_kB.Parent = _ky
+	table.insert(_bn, _kB)
+	local _kC = Instance.new("Frame")
+	_kC.Size = UDim2.new(1, -20, 0, 8)
+	_kC.Position = UDim2.new(0, 10, 1, -12)
+	_kC.BackgroundColor3 = Color3.fromRGB(42, 46, 60)
+	_kC.BorderSizePixel = 0
+	_kC.Parent = _ky
+	local _kD = Instance.new("UICorner")
+	_kD.CornerRadius = UDim.new(1, 0)
+	_kD.Parent = _kC
+	local _kE = math.clamp((_ku - _ks) / (_kt - _ks), 0, 1)
+	local _kF = Instance.new("Frame")
+	_kF.Size = UDim2.new(_kE, 0, 1, 0)
+	_kF.BackgroundColor3 = _bk.ui_color
+	_kF.BorderSizePixel = 0
+	_kF.Parent = _kC
+	table.insert(_bm, _kF)
+	local _kG = Instance.new("UICorner")
+	_kG.CornerRadius = UDim.new(1, 0)
+	_kG.Parent = _kF
+	local _kH = false
+	local function _kI(_kJ)
+		local _kK = math.clamp(_kJ, _ks, _kt)
+		local _kL = math.clamp((_kK - _ks) / (_kt - _ks), 0, 1)
+		_kF.Size = UDim2.new(_kL, 0, 1, 0)
+		_kB.Text = tostring(_kK) .. _kv
+	end
+	local function _kM(_kN)
+		local _kO = math.clamp((_kN.Position.X - _kC.AbsolutePosition.X) / _kC.AbsoluteSize.X, 0, 1)
+		local _kP = math.floor(_ks + (_kt - _ks) * _kO)
+		_kI(_kP)
+		_kw(_kP)
+	end
+	_kC.InputBegan:Connect(function(_kQ)
+		if _kQ.UserInputType == Enum.UserInputType.MouseButton1 or _kQ.UserInputType == Enum.UserInputType.Touch then
+			_kH = true
+			_iz.Draggable = false
+			_kM(_kQ)
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(_kR)
+		if
+			_kH
+			and (_kR.UserInputType == Enum.UserInputType.MouseMovement or _kR.UserInputType == Enum.UserInputType.Touch)
+		then
+			_kM(_kR)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(_kS)
+		if _kS.UserInputType == Enum.UserInputType.MouseButton1 or _kS.UserInputType == Enum.UserInputType.Touch then
+			if _kH then
+				_kH = false
+				_iz.Draggable = true
+			end
+		end
+	end)
+	return _kI
+end
+local function createButton(_kU, _kV, _kW, _kX, _kY)
+	local _kZ = Instance.new("TextButton")
+	_kZ.Size = UDim2.new(1, 0, 0, 28)
+	_kZ.BackgroundColor3 = _kW
+	_kZ.BorderSizePixel = 0
+	_kZ.Text = _kV
+	_kZ.TextColor3 = Color3.fromRGB(255, 255, 255)
+	_kZ.Font = Enum.Font.GothamBold
+	_kZ.TextSize = 11
+	_kZ.LayoutOrder = _kY
+	_kZ.Parent = _kU
+	local _la = Instance.new("UICorner")
+	_la.CornerRadius = UDim.new(0, 6)
+	_la.Parent = _kZ
+	_kZ.MouseButton1Click:Connect(function()
+		_kX(_kZ)
+	end)
+	return _kZ
+end
+local function _lb(_lc, _ld, _le, _lf, _lg)
+	local _lh = Instance.new("Frame")
+	_lh.Size = UDim2.new(1, 0, 0, 32)
+	_lh.BackgroundColor3 = Color3.fromRGB(28, 32, 44)
+	_lh.BorderSizePixel = 0
+	_lh.LayoutOrder = _lg
+	_lh.Parent = _lc
+	local _li = Instance.new("UICorner")
+	_li.CornerRadius = UDim.new(0, 6)
+	_li.Parent = _lh
+	local _lj = Instance.new("TextLabel")
+	_lj.Size = UDim2.new(0.55, 0, 1, 0)
+	_lj.Position = UDim2.new(0, 10, 0, 0)
+	_lj.BackgroundTransparency = 1
+	_lj.Text = _ld
+	_lj.TextColor3 = Color3.fromRGB(210, 215, 230)
+	_lj.TextSize = 11
+	_lj.Font = Enum.Font.GothamMedium
+	_lj.TextXAlignment = Enum.TextXAlignment.Left
+	_lj.Parent = _lh
+	local _lk = Instance.new("TextButton")
+	_lk.Size = UDim2.new(0.4, -10, 0, 22)
+	_lk.Position = UDim2.new(0.6, 0, 0.5, -11)
+	_lk.BackgroundColor3 = Color3.fromRGB(36, 40, 54)
+	_lk.BorderSizePixel = 0
+	_lk.Text = _le.Name
+	_lk.TextColor3 = _bk.ui_color
+	_lk.Font = Enum.Font.GothamBold
+	_lk.TextSize = 10
+	_lk.Parent = _lh
+	local _ll = Instance.new("UICorner")
+	_ll.CornerRadius = UDim.new(0, 4)
+	_ll.Parent = _lk
+	local _lm = false
+	_lk.MouseButton1Click:Connect(function()
+		if _lm then
+			return
+		end
+		_lm = true
+		_lk.Text = "Press Key..."
+		_lk.TextColor3 = Color3.fromRGB(255, 200, 100)
+		local _ln
+		_ln = UserInputService.InputBegan:Connect(function(_lo, _lp)
+			if _lo.UserInputType == Enum.UserInputType.Keyboard then
+				_ln:Disconnect()
+				_lm = false
+				local _lq = _lo.KeyCode
+				_lk.Text = _lq.Name
+				_lk.TextColor3 = _bk.ui_color
+				_lf(_lq)
+			end
+		end)
+	end)
+end
+local function createColorPicker(_ls, _lt, _lu, _lv, _lw)
+	local _lx, _ly, _lz = _lu:ToHSV()
+	local _lA = false
+	local _lB = Instance.new("Frame")
+	_lB.Size = UDim2.new(1, 0, 0, 32)
+	_lB.BackgroundColor3 = Color3.fromRGB(28, 32, 44)
+	_lB.BorderSizePixel = 0
+	_lB.LayoutOrder = _lw
+	_lB.ClipsDescendants = true
+	_lB.Parent = _ls
+	local _lC = Instance.new("UICorner")
+	_lC.CornerRadius = UDim.new(0, 6)
+	_lC.Parent = _lB
+	local _lD = Instance.new("TextButton")
+	_lD.Size = UDim2.new(1, 0, 0, 32)
+	_lD.BackgroundTransparency = 1
+	_lD.Text = ""
+	_lD.Parent = _lB
+	local _lE = Instance.new("TextLabel")
+	_lE.Size = UDim2.new(0.65, 0, 1, 0)
+	_lE.Position = UDim2.new(0, 10, 0, 0)
+	_lE.BackgroundTransparency = 1
+	_lE.Text = _lt
+	_lE.TextColor3 = Color3.fromRGB(210, 215, 230)
+	_lE.TextSize = 11
+	_lE.Font = Enum.Font.GothamMedium
+	_lE.TextXAlignment = Enum.TextXAlignment.Left
+	_lE.Parent = _lD
+	local _lF = Instance.new("TextLabel")
+	_lF.Size = UDim2.new(0, 20, 1, 0)
+	_lF.Position = UDim2.new(1, -26, 0, 0)
+	_lF.BackgroundTransparency = 1
+	_lF.Text = "▼"
+	_lF.TextColor3 = Color3.fromRGB(150, 155, 175)
+	_lF.TextSize = 9
+	_lF.Font = Enum.Font.GothamBold
+	_lF.Parent = _lD
+	local _lG = Instance.new("Frame")
+	_lG.Size = UDim2.new(0, 24, 0, 14)
+	_lG.Position = UDim2.new(1, -54, 0.5, -7)
+	_lG.BackgroundColor3 = _lu
+	_lG.BorderSizePixel = 0
+	_lG.Parent = _lD
+	local _lH = Instance.new("UICorner")
+	_lH.CornerRadius = UDim.new(0, 4)
+	_lH.Parent = _lG
+	local _lI = Instance.new("Frame")
+	_lI.Size = UDim2.new(1, -20, 0, 70)
+	_lI.Position = UDim2.new(0, 10, 0, 34)
+	_lI.BackgroundTransparency = 1
+	_lI.Parent = _lB
+	local _lJ, _lK
+	local function _lL()
+		local _lM = Color3.fromHSV(_lx, _ly, _lz)
+		_lG.BackgroundColor3 = _lM
+		if _lJ then
+			_lJ.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+				ColorSequenceKeypoint.new(1, Color3.fromHSV(_lx, 1, 1)),
+			})
+		end
+		if _lK then
+			_lK.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 0, 0)),
+				ColorSequenceKeypoint.new(1, Color3.fromHSV(_lx, _ly, 1)),
+			})
+		end
+		_lv(_lM)
+	end
+	local function _lN(_lO, _lP, _lQ)
+		local _lR = Instance.new("Frame")
+		_lR.Size = UDim2.new(1, 0, 0, 8)
+		_lR.Position = UDim2.new(0, 0, 0, _lO)
+		_lR.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+		_lR.BorderSizePixel = 0
+		_lR.Parent = _lI
+		local _lS = Instance.new("UICorner")
+		_lS.CornerRadius = UDim.new(1, 0)
+		_lS.Parent = _lR
+		local _lT = Instance.new("UIGradient")
+		_lT.Color = _lQ
+		_lT.Parent = _lR
+		local _lU = Instance.new("Frame")
+		_lU.Size = UDim2.new(0, 6, 1, 4)
+		_lU.Position = UDim2.new(_lP, -3, 0, -2)
+		_lU.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+		_lU.BorderSizePixel = 0
+		_lU.Parent = _lR
+		local _lV = Instance.new("UICorner")
+		_lV.CornerRadius = UDim.new(1, 0)
+		_lV.Parent = _lU
+		return _lR, _lU, _lT
+	end
+	local _lW, _lX = _lN(
+		4,
+		_lx,
+		ColorSequence.new({
+			ColorSequenceKeypoint.new(0.00, Color3.fromRGB(255, 0, 0)),
+			ColorSequenceKeypoint.new(0.17, Color3.fromRGB(255, 255, 0)),
+			ColorSequenceKeypoint.new(0.33, Color3.fromRGB(0, 255, 0)),
+			ColorSequenceKeypoint.new(0.50, Color3.fromRGB(0, 255, 255)),
+			ColorSequenceKeypoint.new(0.67, Color3.fromRGB(0, 0, 255)),
+			ColorSequenceKeypoint.new(0.83, Color3.fromRGB(255, 0, 255)),
+			ColorSequenceKeypoint.new(1.00, Color3.fromRGB(255, 0, 0)),
+		})
+	)
+	local _lY, _lZ
+	_lY, _lZ, _lJ = _lN(
+		26,
+		_ly,
+		ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 255, 255)),
+			ColorSequenceKeypoint.new(1, Color3.fromHSV(_lx, 1, 1)),
+		})
+	)
+	local _ma, _mb
+	_ma, _mb, _lK = _lN(
+		48,
+		_lz,
+		ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 0, 0)),
+			ColorSequenceKeypoint.new(1, Color3.fromHSV(_lx, _ly, 1)),
+		})
+	)
+	_lD.MouseButton1Click:Connect(function()
+		_lA = not _lA
+		_lF.Text = _lA and "▲" or "▼"
+		local _mc = _lA and 110 or 32
+		TweenService:Create(
+			_lB,
+			TweenInfo.new(0.15, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
+			{ Size = UDim2.new(1, 0, 0, _mc) }
+		):Play()
+		if not _iu then
+			local _md = _lA and (_iw + 80) or _iw
+			_ix = UDim2.new(0, 580, 0, _md)
+			TweenService
+				:Create(_iz, TweenInfo.new(0.15, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), { Size = _ix })
+				:Play()
+		end
+	end)
+	local _me, _mf, _mg = false, false, false
+	_lW.InputBegan:Connect(function(_mh)
+		if _mh.UserInputType == Enum.UserInputType.MouseButton1 or _mh.UserInputType == Enum.UserInputType.Touch then
+			_me = true
+			_iz.Draggable = false
+			_lx = math.clamp((_mh.Position.X - _lW.AbsolutePosition.X) / _lW.AbsoluteSize.X, 0, 1)
+			_lX.Position = UDim2.new(_lx, -3, 0, -2)
+			_lL()
+		end
+	end)
+	_lY.InputBegan:Connect(function(_mi)
+		if _mi.UserInputType == Enum.UserInputType.MouseButton1 or _mi.UserInputType == Enum.UserInputType.Touch then
+			_mf = true
+			_iz.Draggable = false
+			_ly = math.clamp((_mi.Position.X - _lY.AbsolutePosition.X) / _lY.AbsoluteSize.X, 0, 1)
+			_lZ.Position = UDim2.new(_ly, -3, 0, -2)
+			_lL()
+		end
+	end)
+	_ma.InputBegan:Connect(function(_mj)
+		if _mj.UserInputType == Enum.UserInputType.MouseButton1 or _mj.UserInputType == Enum.UserInputType.Touch then
+			_mg = true
+			_iz.Draggable = false
+			_lz = math.clamp((_mj.Position.X - _ma.AbsolutePosition.X) / _ma.AbsoluteSize.X, 0, 1)
+			_mb.Position = UDim2.new(_lz, -3, 0, -2)
+			_lL()
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(_mk)
+		if _mk.UserInputType == Enum.UserInputType.MouseMovement or _mk.UserInputType == Enum.UserInputType.Touch then
+			if _me then
+				_lx = math.clamp((_mk.Position.X - _lW.AbsolutePosition.X) / _lW.AbsoluteSize.X, 0, 1)
+				_lX.Position = UDim2.new(_lx, -3, 0, -2)
+				_lL()
+			elseif _mf then
+				_ly = math.clamp((_mk.Position.X - _lY.AbsolutePosition.X) / _lY.AbsoluteSize.X, 0, 1)
+				_lZ.Position = UDim2.new(_ly, -3, 0, -2)
+				_lL()
+			elseif _mg then
+				_lz = math.clamp((_mk.Position.X - _ma.AbsolutePosition.X) / _ma.AbsoluteSize.X, 0, 1)
+				_mb.Position = UDim2.new(_lz, -3, 0, -2)
+				_lL()
+			end
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(_ml)
+		if _ml.UserInputType == Enum.UserInputType.MouseButton1 or _ml.UserInputType == Enum.UserInputType.Touch then
+			if _me or _mf or _mg then
+				_me = false
+				_mf = false
+				_mg = false
+				_iz.Draggable = true
+			end
+		end
+	end)
+	_lL()
+end
+local function createMultiSelect(_mn, _mo, _mp, _mq, _mr, _ms)
+	local _mt = Instance.new("Frame")
+	_mt.Size = UDim2.new(1, 0, 0, 32)
+	_mt.BackgroundColor3 = Color3.fromRGB(28, 32, 44)
+	_mt.BorderSizePixel = 0
+	_mt.LayoutOrder = _ms
+	_mt.ClipsDescendants = false
+	_mt.ZIndex = 10 - _ms
+	_mt.Parent = _mn
+	local _mu = Instance.new("UICorner")
+	_mu.CornerRadius = UDim.new(0, 6)
+	_mu.Parent = _mt
+	local _mv = Instance.new("TextLabel")
+	_mv.Size = UDim2.new(0.5, 0, 0, 32)
+	_mv.Position = UDim2.new(0, 10, 0, 0)
+	_mv.BackgroundTransparency = 1
+	_mv.Text = _mo
+	_mv.TextColor3 = Color3.fromRGB(210, 215, 230)
+	_mv.TextSize = 11
+	_mv.Font = Enum.Font.GothamMedium
+	_mv.TextXAlignment = Enum.TextXAlignment.Left
+	_mv.ZIndex = _mt.ZIndex
+	_mv.Parent = _mt
+	local _mw = Instance.new("TextButton")
+	_mw.Size = UDim2.new(0.45, -10, 0, 22)
+	_mw.Position = UDim2.new(0.55, 0, 0, 5)
+	_mw.BackgroundColor3 = Color3.fromRGB(36, 40, 54)
+	_mw.BorderSizePixel = 0
+	_mw.TextColor3 = _bk.ui_color
+	_mw.Font = Enum.Font.GothamBold
+	_mw.TextSize = 10
+	_mw.ZIndex = _mt.ZIndex
+	_mw.Parent = _mt
+	local _mx = Instance.new("UICorner")
+	_mx.CornerRadius = UDim.new(0, 4)
+	_mx.Parent = _mw
+	local _my = Instance.new("Frame")
+	_my.Size = UDim2.new(0.45, -10, 0, #_mp * 24)
+	_my.Position = UDim2.new(0.55, 0, 1, 3)
+	_my.BackgroundColor3 = Color3.fromRGB(22, 25, 34)
+	_my.BorderSizePixel = 0
+	_my.Visible = false
+	_my.ZIndex = _mt.ZIndex + 5
+	_my.Parent = _mt
+	local _mz = Instance.new("UICorner")
+	_mz.CornerRadius = UDim.new(0, 4)
+	_mz.Parent = _my
+	local _mA = Instance.new("UIListLayout")
+	_mA.SortOrder = Enum.SortOrder.LayoutOrder
+	_mA.Parent = _my
+	local function _mB()
+		local _mC = 0
+		for _mD, _mE in ipairs(_mp) do
+			if _mq[_mE] then
+				_mC = _mC + 1
+			end
+		end
+		local _mF = ""
+		if _mC == #_mp then
+			_mF = "All Selected"
+		elseif _mC == 0 then
+			_mF = "None Selected"
+		else
+			_mF = _mC .. " Selected"
+		end
+		_mw.Text = _mF .. (is_open and "  ▲" or "  ▼")
+	end
+	local _mG = false
+	_mB()
+	_mw.MouseButton1Click:Connect(function()
+		_mG = not _mG
+		_my.Visible = _mG
+		_mB()
+	end)
+	for _mH, _mI in ipairs(_mp) do
+		local _mJ = Instance.new("TextButton")
+		_mJ.Size = UDim2.new(1, 0, 0, 24)
+		_mJ.BackgroundTransparency = 1
+		_mJ.Font = Enum.Font.GothamMedium
+		_mJ.TextSize = 10
+		_mJ.TextXAlignment = Enum.TextXAlignment.Left
+		_mJ.LayoutOrder = _mH
+		_mJ.ZIndex = _my.ZIndex + 1
+		_mJ.Parent = _my
+		local function _mK()
+			local _mL = _mq[_mI] and "  [✓] " or "  [  ] "
+			_mJ.Text = _mL .. _mI
+			_mJ.TextColor3 = _mq[_mI] and _bk.ui_color or Color3.fromRGB(150, 155, 175)
+		end
+		_mK()
+		_mJ.MouseButton1Click:Connect(function()
+			_mq[_mI] = not _mq[_mI]
+			_mK()
+			_mB()
+			if _mr then
+				_mr()
+			end
+		end)
+	end
+end
+createLabel(_jn, "Silent Aim Toggle", 1)
+_L = _jX(_jn, "Silent Aim Toggle", _bk.enabled, function(_mM)
+	_bk.enabled = _mM
+end, 2)
+_lb(_jn, "Silent Aim Keybind", _bk.toggle_aimbot_key, function(_mN)
+	_bk.toggle_aimbot_key = _mN
+end, 3)
+createMultiSelect(
+	_jn,
+	"Target Teams",
+	{ "Inmates", "Guards", "Criminals", "Hostile Inmates", "Trespassing Inmates" },
+	_bk.selected_aimbot_teams,
+	nil,
+	4
+)
+createLabel(_jn, "Advanced Features", 5)
+_jX(_jn, "Wall Check (Visible Check)", _bk.visible_check, function(_mO)
+	_bk.visible_check = _mO
+end, 6)
+_jX(_jn, "Forcefield Check", _bk.forcefield_check, function(_mP)
+	_bk.forcefield_check = _mP
+end, 6.5)
+_jX(_jn, "Auto Shoot", _bk.autoshoot, function(_mQ)
+	_bk.autoshoot = _mQ
+end, 7)
+_jX(_jn, "Hitbox Extender", false, function(_mR)
+	_o = _mR
+	if _mR then
+		_fM()
+	else
+		_fP()
+	end
+end, 8)
+createSlider(_jn, "Hitbox Size", 2, 10, _p, " studs", function(_mS)
+	_p = _mS
+	if _o then
+		for _mT, _mU in ipairs(Players:GetPlayers()) do
+			if _mU ~= localPlayer and _mU.Character then
+				_fG(_mU.Character)
+			end
+		end
+	end
+end, 9)
+createSlider(_jn, "Hitbox Transparency", 0, 10, math.floor(_q * 10), "", function(_mV)
+	_q = _mV / 10
+	if _o then
+		for _mW, _mX in ipairs(Players:GetPlayers()) do
+			if _mX ~= localPlayer and _mX.Character then
+				_fG(_mX.Character)
+			end
+		end
+	end
+end, 10)
+createLabel(_jn, "Silent Aim Accuracy", 11)
+createSlider(_jn, "Hit Chance", 0, 100, _bk.hit_chance, "%", function(_mY)
+	_bk.hit_chance = _mY
+end, 12)
+createSlider(_jn, "FOV Radius", 10, 600, _bk.fov_size, "px", function(_mZ)
+	_bk.fov_size = _mZ
+end, 13)
+_jX(_jn, "Draw FOV Circle", _bk.show_fov, function(_na)
+	_bk.show_fov = _na
+end, 14)
+createColorPicker(_jn, "FOV Circle Color", _bk.fov_color, function(_nb)
+	_bk.fov_color = _nb
+end, 15)
+createMultiSelect(
+	_jn,
+	"Target Body Parts",
+	{ "Head", "Torso", "Right Arm", "Left Arm", "Right Leg", "Left Leg" },
+	_bk.selected_hit_parts,
+	nil,
+	16
+)
+createLabel(_jo, "Player Settings", 1)
+_jX(_jo, "Anti Tase", _bk.antitase, function(_nc)
+	_bk.antitase = _nc
+end, 2)
+_jX(_jo, "Invisible", _bk.invisible, function(_nd)
+	_em(_nd)
+end, 3)
+_jX(_jo, "Target Invisible Player", _bk.anti_invisible, function(_ne)
+	_eJ(_ne)
+end, 4)
+_jX(_jo, "Infinite Stamina", _bk.infinite_stamina, function(_nf)
+	_eN(_nf)
+end, 5)
+createLabel(_jo, "Weapon Giver", 6)
+local _ng = 7
+for _nh, _ni in pairs(weaponLocations) do
+	createButton(_jo, _nh, Color3.fromRGB(36, 40, 54), function()
+		_eR(_nh)
+	end, _ng)
+	_ng = _ng + 1
+end
+createLabel(_jp, "Visual ESP Settings", 1)
+_jX(_jp, "ESP Wallhack", _bk.esp_enabled, function(_nj)
+	_bk.esp_enabled = _nj
+	for _nk, _nl in ipairs(Players:GetPlayers()) do
+		if _nl ~= localPlayer then
+			if _bk.esp_enabled then
+				pcall(_gu, _nl)
+			else
+				_gi(_nl)
+			end
+		end
+	end
+end, 2)
+createMultiSelect(_jp, "Target Teams", { "Inmates", "Guards", "Criminals" }, _bk.selected_esp_teams, function()
+	for _nm, _nn in ipairs(Players:GetPlayers()) do
+		if _nn ~= localPlayer then
+			_gi(_nn)
+			if _bk.esp_enabled and _fz(_nn) then
+				pcall(_gl, _nn)
+			end
+		end
+	end
+end, 3)
+createLabel(_jq, "Movement Modifiers", 1)
+_M = _jX(_jq, "Noclip Toggle", _t, function(_no)
+	_co(_no)
+end, 2)
+_lb(_jq, "Noclip Keybind", _bk.noclip_key, function(_np)
+	_bk.noclip_key = _np
+end, 3)
+_N = _jD(_jq, "Flight Toggle", "Space = Up, Shift = Down", _A, function(_nq)
+	_ci(_nq)
+end, 4)
+_lb(_jq, "Flight Keybind", _bk.fly_key, function(_nr)
+	_bk.fly_key = _nr
+end, 5)
+createSlider(_jq, "Flight Speed", 10, 300, _B, " spd", function(_ns)
+	_B = _ns
+end, 6)
+_jX(_jq, "Infinite Jump", _F, function(_nt)
+	_cs(_nt)
+end, 7)
+_O = _jX(_jq, "Speed Hack Toggle", _H, function(_nu)
+	_cy(_nu)
+end, 8)
+_lb(_jq, "Speed Hack Keybind", _bk.speed_key, function(_nv)
+	_bk.speed_key = _nv
+end, 9)
+createSlider(_jq, "WalkSpeed", 16, 250, _I, " spd", function(_nw)
+	_cu(_nw)
+end, 10)
+createLabel(_jr, "Vehicle Modifiers", 1)
+_jD(_jr, "Vehicle Fly", "Q = Up, E = Down", _P, function(_nx)
+	_P = _nx
+end, 2)
+_T = createSlider(_jr, "Fly Altitude", 0, 100, _Q, " studs", function(_ny)
+	_Q = _ny
+end, 3)
+_jX(_jr, "Vehicle Speed Boost", _R, function(_nz)
+	_R = _nz
+end, 4)
+createSlider(_jr, "Max Speed Limit", 50, 300, _S, " spd", function(_nA)
+	_S = _nA
+end, 5)
+createButton(_jr, "Flip Vehicle", Color3.fromRGB(50, 100, 140), function()
+	_cM()
+end, 6)
+createLabel(_js, "Position Teleports", 1)
+createButton(_js, "Save Position", Color3.fromRGB(50, 120, 80), function(_nB)
+	local _nC = localPlayer.Character
+	local _nD = _nC and _bJ(_nC)
+	if _nD then
+		_K = _nD.CFrame
+		_nB.Text = "Position Saved!"
+		task.delay(1.5, function()
+			_nB.Text = "Save Position"
+		end)
+	end
+end, 2)
+createButton(_js, "TP To Saved Position", Color3.fromRGB(40, 90, 130), function()
+	if _K then
+		_bL(_K)
+	end
+end, 3)
+createButton(_js, "Give Click Teleport Tool", Color3.fromRGB(85, 70, 145), function(_nE)
+	_bP = true
+	_bQ()
+	_nE.Text = "Click Teleport Added!"
+	task.delay(1.5, function()
+		_nE.Text = "Give Click Teleport Tool"
+	end)
+end, 3.5)
+createLabel(_js, "Location Teleports", 4)
+local _nF = {
+	{ "Guards Armory", Vector3.new(832, 100, 2242) },
+	{ "Guard Tower 1", Vector3.new(510, 120, 2328) },
+	{ "Guard Tower 2", Vector3.new(818, 126, 2583) },
+	{ "Criminal Base", Vector3.new(-914, 94, 2050) },
+	{ "City Rooftop", Vector3.new(-351, 114, 1979) },
+	{ "Prison", Vector3.new(924, 100, 2367) },
+	{ "Yard", Vector3.new(779, 98, 2477) },
+}
+for _nG, _nH in ipairs(_nF) do
+	createButton(_js, _nH[1], Color3.fromRGB(36, 40, 54), function()
+		_bL(CFrame.new(_nH[2]))
+	end, _nG + 4)
+end
+createLabel(_js, "Player Teleport", #_nF + 5)
+local _nI = nil
+local _nJ = false
+local _nK = Instance.new("Frame")
+_nK.Size = UDim2.new(1, 0, 0, 115)
+_nK.BackgroundColor3 = Color3.fromRGB(28, 32, 44)
+_nK.BorderSizePixel = 0
+_nK.Visible = _nJ
+_nK.LayoutOrder = #_nF + 7
+_nK.Parent = _js
+local _nM = createButton(_js, "Toggle Player List ▼", Color3.fromRGB(36, 40, 54), function(_nL)
+	_nJ = not _nJ
+	_nK.Visible = _nJ
+	if _nJ then
+		_nL.Text = "Toggle Player List ▲"
+	else
+		_nL.Text = "Toggle Player List ▼"
+	end
+end, #_nF + 6)
+local _nN = Instance.new("UICorner")
+_nN.CornerRadius = UDim.new(0, 6)
+_nN.Parent = _nK
+local _nO = Instance.new("TextBox")
+_nO.Size = UDim2.new(1, -12, 0, 24)
+_nO.Position = UDim2.new(0, 6, 0, 6)
+_nO.BackgroundColor3 = Color3.fromRGB(36, 40, 54)
+_nO.BorderSizePixel = 0
+_nO.PlaceholderText = "Search player name..."
+_nO.Text = ""
+_nO.TextColor3 = Color3.fromRGB(255, 255, 255)
+_nO.PlaceholderColor3 = Color3.fromRGB(130, 135, 155)
+_nO.Font = Enum.Font.GothamMedium
+_nO.TextSize = 10
+_nO.Parent = _nK
+local _nP = Instance.new("UICorner")
+_nP.CornerRadius = UDim.new(0, 4)
+_nP.Parent = _nO
+local _nQ = Instance.new("ScrollingFrame")
+_nQ.Size = UDim2.new(1, -12, 0, 75)
+_nQ.Position = UDim2.new(0, 6, 0, 34)
+_nQ.BackgroundColor3 = Color3.fromRGB(22, 25, 34)
+_nQ.BorderSizePixel = 0
+_nQ.ScrollBarThickness = 3
+_nQ.ScrollBarImageColor3 = Color3.fromRGB(255, 255, 255)
+_nQ.Parent = _nK
+local _nR = Instance.new("UICorner")
+_nR.CornerRadius = UDim.new(0, 4)
+_nR.Parent = _nQ
+local _nS = Instance.new("UIListLayout")
+_nS.SortOrder = Enum.SortOrder.LayoutOrder
+_nS.Parent = _nQ
+_nS:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+	_nQ.CanvasSize = UDim2.new(0, 0, 0, _nS.AbsoluteContentSize.Y)
+end)
+local function _nT()
+	for _nU, _nV in ipairs(_nQ:GetChildren()) do
+		if _nV:IsA("TextButton") then
+			_nV:Destroy()
+		end
+	end
+	local _nW = _nO.Text:lower()
+	local _nX = 0
+	for _nY, _nZ in ipairs(Players:GetPlayers()) do
+		if _nZ ~= localPlayer then
+			local _oa = (_nW == "" or _nZ.Name:lower():find(_nW, 1, true) or _nZ.DisplayName:lower():find(_nW, 1, true))
+			if _oa then
+				_nX = _nX + 1
+				local _ob = Instance.new("TextButton")
+				_ob.Size = UDim2.new(1, -4, 0, 20)
+				_ob.BackgroundTransparency = 1
+				_ob.Text = "  " .. _nZ.DisplayName .. " (@" .. _nZ.Name .. ")"
+				_ob.TextColor3 = (_nI == _nZ) and _bk.ui_color or Color3.fromRGB(150, 155, 175)
+				_ob.Font = Enum.Font.GothamMedium
+				_ob.TextSize = 10
+				_ob.TextXAlignment = Enum.TextXAlignment.Left
+				_ob.LayoutOrder = _nX
+				_ob.Parent = _nQ
+				_ob.MouseButton1Click:Connect(function()
+					_nI = _nZ
+					_nO.Text = _nZ.Name
+					_nT()
+				end)
+			end
+		end
+	end
+end
+_nO:GetPropertyChangedSignal("Text"):Connect(function()
+	if _nI and not _nI.Name:lower():find(_nO.Text:lower(), 1, true) then
+		_nI = nil
+	end
+	_nT()
+end)
+_nT()
+table.insert(_bo, Players.PlayerAdded:Connect(_nT))
+table.insert(
+	_bo,
+	Players.PlayerRemoving:Connect(function(_oc)
+		if _nI == _oc then
+			_nI = nil
+			_nO.Text = ""
+		end
+		_nT()
+	end)
+)
+createButton(_js, "Teleport To Player", Color3.fromRGB(40, 115, 75), function()
+	local _od = _nI
+	if not _od then
+		local _oe = _nO.Text:lower()
+		if _oe ~= "" then
+			for _of, _og in ipairs(Players:GetPlayers()) do
+				if
+					_og ~= localPlayer
+					and (_og.Name:lower():find(_oe, 1, true) or _og.DisplayName:lower():find(_oe, 1, true))
+				then
+					_od = _og
+					break
+				end
+			end
+		end
+	end
+	if _od and _od.Character then
+		local _oh = _bJ(_od.Character)
+		if _oh then
+			_bL(_oh.CFrame * CFrame.new(0, 0, 3))
+		end
+	end
+end, #_nF + 8)
+createLabel(_jt, "UI Keybinds", 1)
+_lb(_jt, "Hide UI Key", _bk.hide_ui_key, function(_oi)
+	_bk.hide_ui_key = _oi
+end, 2)
+_lb(_jt, "Minimize UI Key", _bk.minimize_ui_key, function(_oj)
+	_bk.minimize_ui_key = _oj
+end, 3)
+createLabel(_jt, "Server Management", 4)
+createButton(_jt, "Rejoin Server", Color3.fromRGB(40, 85, 150), function()
+	if #Players:GetPlayers() <= 1 then
+		localPlayer:Kick("Rejoining server...")
+		task.wait(0.5)
+		TeleportService:Teleport(game.PlaceId, localPlayer)
+	else
+		TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, localPlayer)
+	end
+end, 5)
+createButton(_jt, "Server Hop", Color3.fromRGB(100, 45, 140), function()
+	local _ok = game.PlaceId
+	local _ol = (syn and syn.request)
+		or (http and http.request)
+		or http_request
+		or (fluxus and fluxus.request)
+		or request
+	if _ol then
+		local _om, _on = pcall(function()
+			return _ol({
+				Url = string.format(
+					"https://games.roblox.com/v1/places/%d/servers/Public?sortOrder=Desc&limit=100",
+					_ok
+				),
+				Method = "GET",
+			})
+		end)
+		if _om and _on and _on.Body then
+			local _oo = HttpService:JSONDecode(_on.Body)
+			if _oo and _oo.data then
+				for _op, _oq in ipairs(_oo.data) do
+					if _oq.playing < _oq.maxPlayers and _oq.id ~= game.JobId then
+						TeleportService:TeleportToPlaceInstance(_ok, _oq.id, localPlayer)
+						return
+					end
+				end
+			end
+		end
+	end
+	TeleportService:Teleport(_ok, localPlayer)
+end, 6)
+createButton(_jt, "UNLOAD SCRIPT", Color3.fromRGB(180, 40, 50), function()
+	_gF = false
+	_bk.enabled = false
+	_bk.esp_enabled = false
+	_cy(false)
+	_ci(false)
+	_co(false)
+	_fP()
+	for _or, _os in ipairs(_bo) do
+		if _os and _os.Connected then
+			_os:Disconnect()
+		end
+	end
+	table.clear(_bo)
+	if _io and hookfunction and _ip then
+		hookfunction(_io, _ip)
+	end
+	_gL:Remove()
+	for _ot, _ou in ipairs(Players:GetPlayers()) do
+		_gi(_ou)
+	end
+	_ge:Destroy()
+	_it:Destroy()
+end, 7)
+local function _ov()
+	_bF(4612378140, 1)
+	_iz.Visible = true
+	_iz.Size = UDim2.new(0, 0, 0, 0)
+	_iz.Position = UDim2.new(0.5, 0, 0.5, 0)
+	_iR.Visible = false
+	_iT.Visible = false
+	local _ow = UDim2.new(0.5, -290, 0.2, 0)
+	local _ox = TweenService:Create(
+		_iz,
+		TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+		{ Size = _ix, Position = _ow }
+	)
+	_ox:Play()
+	_ox.Completed:Connect(function()
+		_iR.Visible = true
+		_iT.Visible = true
+	end)
+end
+local function showKeyPrompt()
+	local _oz = Instance.new("Frame")
+	_oz.Name = "KeySystemFrame"
+	_oz.Size = UDim2.new(0, 320, 0, 210)
+	_oz.Position = UDim2.new(0.5, -160, 0.5, -105)
+	_oz.BackgroundColor3 = _bk.main_bg_color
+	_oz.BorderSizePixel = 0
+	_oz.Active = true
+	_oz.Draggable = true
+	_oz.Parent = _it
+	local _oA = Instance.new("UICorner")
+	_oA.CornerRadius = UDim.new(0, 8)
+	_oA.Parent = _oz
+	local _oB = Instance.new("UIStroke")
+	_oB.Color = Color3.fromRGB(35, 40, 52)
+	_oB.Thickness = 1.5
+	_oB.Parent = _oz
+	local _oC = Instance.new("TextLabel")
+	_oC.Size = UDim2.new(1, 0, 0, 32)
+	_oC.BackgroundTransparency = 1
+	_oC.Text = "Key System Verification"
+	_oC.TextColor3 = Color3.fromRGB(240, 243, 255)
+	_oC.TextSize = 13
+	_oC.Font = Enum.Font.GothamBold
+	_oC.Parent = _oz
+	local _oD = Instance.new("TextLabel")
+	_oD.Size = UDim2.new(1, -24, 0, 18)
+	_oD.Position = UDim2.new(0, 12, 0, 34)
+	_oD.BackgroundTransparency = 1
+	_oD.Text = "Join our Discord server to get the key!"
+	_oD.TextColor3 = Color3.fromRGB(180, 185, 205)
+	_oD.TextSize = 11
+	_oD.Font = Enum.Font.GothamMedium
+	_oD.Parent = _oz
+	local _oE = Instance.new("TextBox")
+	_oE.Size = UDim2.new(1, -24, 0, 32)
+	_oE.Position = UDim2.new(0, 12, 0, 58)
+	_oE.BackgroundColor3 = Color3.fromRGB(28, 32, 44)
+	_oE.BorderSizePixel = 0
+	_oE.PlaceholderText = "Enter key here..."
+	_oE.Text = ""
+	_oE.TextColor3 = Color3.fromRGB(255, 255, 255)
+	_oE.Font = Enum.Font.GothamMedium
+	_oE.TextSize = 11
+	_oE.Parent = _oz
+	local _oF = Instance.new("UICorner")
+	_oF.CornerRadius = UDim.new(0, 6)
+	_oF.Parent = _oE
+	local _oG = Instance.new("TextLabel")
+	_oG.Size = UDim2.new(1, -24, 0, 18)
+	_oG.Position = UDim2.new(0, 12, 0, 94)
+	_oG.BackgroundTransparency = 1
+	_oG.Text = ""
+	_oG.TextColor3 = Color3.fromRGB(255, 80, 80)
+	_oG.TextSize = 10
+	_oG.Font = Enum.Font.GothamMedium
+	_oG.Parent = _oz
+	local _oH = Instance.new("TextButton")
+	_oH.Size = UDim2.new(1, -24, 0, 28)
+	_oH.Position = UDim2.new(0, 12, 0, 122)
+	_oH.BackgroundColor3 = _bk.ui_color
+	_oH.BorderSizePixel = 0
+	_oH.Text = "Submit Key"
+	_oH.TextColor3 = Color3.fromRGB(255, 255, 255)
+	_oH.Font = Enum.Font.GothamBold
+	_oH.TextSize = 11
+	_oH.Parent = _oz
+	local _oI = Instance.new("UICorner")
+	_oI.CornerRadius = UDim.new(0, 6)
+	_oI.Parent = _oH
+	local _oJ = Instance.new("TextButton")
+	_oJ.Size = UDim2.new(1, -24, 0, 28)
+	_oJ.Position = UDim2.new(0, 12, 0, 158)
+	_oJ.BackgroundColor3 = Color3.fromRGB(88, 101, 242)
+	_oJ.BorderSizePixel = 0
+	_oJ.Text = "Discord Invite"
+	_oJ.TextColor3 = Color3.fromRGB(255, 255, 255)
+	_oJ.Font = Enum.Font.GothamBold
+	_oJ.TextSize = 11
+	_oJ.Parent = _oz
+	local _oK = Instance.new("UICorner")
+	_oK.CornerRadius = UDim.new(0, 6)
+	_oK.Parent = _oJ
+	local function validateKey(_oM)
+		if _oM == accessKey then
+			if writefile then
+				pcall(function()
+					writefile(keyFile, accessKey)
+				end)
+			end
+			_oG.TextColor3 = Color3.fromRGB(80, 255, 120)
+			_oG.Text = "Key Accepted! Loading..."
+			TweenService:Create(
+				_oz,
+				TweenInfo.new(0.3, Enum.EasingStyle.Quart, Enum.EasingDirection.In),
+				{ Size = UDim2.new(0, 0, 0, 0), Position = UDim2.new(0.5, 0, 0.5, 0) }
+			):Play()
+			task.wait(0.35)
+			_oz:Destroy()
+			_ov()
+		else
+			_oG.TextColor3 = Color3.fromRGB(255, 80, 80)
+			_oG.Text = "Invalid Key! Please try again."
+		end
+	end
+	_oH.MouseButton1Click:Connect(function()
+		validateKey(_oE.Text)
+	end)
+	_oJ.MouseButton1Click:Connect(function()
+		if setclipboard then
+			setclipboard(inviteLink)
+			_oG.TextColor3 = Color3.fromRGB(120, 200, 255)
+			_oG.Text = "Discord link copied to clipboard!"
+		else
+			_oG.TextColor3 = Color3.fromRGB(255, 200, 80)
+			_oG.Text = "Clipboard not supported on executor."
+		end
+	end)
+	if readfile and isfile and isfile(keyFile) then
+		local _oN = pcall(function()
+			return readfile(keyFile)
+		end) and readfile(keyFile) or ""
+		if _oN == accessKey then
+			_oz:Destroy()
+			_ov()
+		end
+	end
+end
+showKeyPrompt()
