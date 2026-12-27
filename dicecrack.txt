@@ -388,7 +388,7 @@ end
 
         local nameLabel = Hero:AddLabel("<font size=\"20\"><b>" .. Player.DisplayName .. "</b></font>", true)
         Hero:AddLabel(greeting .. ", @" .. Player.Name, true)
-        Hero:AddLabel("Dice [Beta] by <font color=\"rgb(255, 215, 0)\">" .. (string.lower(Player.Name) == "cyro_first" and "you" or "Cyro") .. "</font>", true)
+        Hero:AddLabel("Dice [Beta] cracked by <font color=\"rgb(255, 215, 0)\">" .. (string.lower(Player.Name) == "cyro_first" and "you" or "shpaklevka") .. "</font>", true)
 
         local Now = Tabs.Main:AddLeftGroupbox("Now", "gauge")
 
@@ -20204,7 +20204,7 @@ DraggableLabel:SetVisible(true)
                 FrameCounter = 0;
         end;
 
-        DraggableLabel:SetText(('Dice | %s fps | %s ms'):format(
+        DraggableLabel:SetText(('t.me/debug_teams | %s fps | %s ms'):format(
                 math.floor(FPS),
                 math.floor(game:GetService('Stats').Network.ServerStatsItem['Data Ping']:GetValue())
         ));
@@ -22836,4 +22836,4 @@ do
             end
         end
 
-        print("[Dice] Successfully loaded. Cracked by shpaklevka for t.me/debug_teams!")
+        print("[Dice] Successfully loaded.")
